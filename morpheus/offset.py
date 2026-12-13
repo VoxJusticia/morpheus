@@ -54,6 +54,32 @@ def sample_surface(V, F, T, spacing):
     return np.vstack(P), np.concatenate(W)
 
 
+def _exhaustive(tree, S, ST, X, rad, g, rows, budget=4_000_000):
+    """g[rows[j]] = min(g[rows[j]], min sur la boule (X[j], rad[j]) de |X[j] - S| - ST).
+
+    Par lots d'au plus `budget` échantillons voisins : une seule requête sur tous les voxels
+    garderait des listes Python de centaines de millions d'indices (plus de 10 Go)."""
+    from itertools import chain
+    cnt = np.asarray(tree.query_ball_point(X, r=rad, workers=-1, return_length=True), np.int64)
+    cum = np.cumsum(cnt)
+    a = 0
+    while a < len(X):
+        b = int(np.searchsorted(cum, (cum[a - 1] if a else 0) + budget, side="right"))
+        b = max(b, a + 1)                      # un voxel au-delà du budget passe seul
+        lists = tree.query_ball_point(X[a:b], r=rad[a:b], workers=-1)
+        lens = np.fromiter(map(len, lists), np.int64, count=b - a)
+        if lens.sum():
+            flat = np.fromiter(chain.from_iterable(lists), np.int64, count=int(lens.sum()))
+            own = np.repeat(np.arange(b - a), lens)
+            val = np.linalg.norm(S[flat] - X[a:b][own], axis=1) - ST[flat]
+            has = lens > 0
+            starts = (np.cumsum(lens) - lens)[has]
+            r = rows[a:b][has]
+            g[r] = np.minimum(g[r], np.minimum.reduceat(val, starts))
+        del lists
+        a = b
+
+
 def offset_mesh(V, F, T, h=0.5, log=print, extra=None, band_extra=0.0, return_field=False):
     """Surface extérieure du volume épaissi. V,F : peau fermée orientée vers l'extérieur ;
     T : épaisseur par sommet (mm) ; h : pas de la grille (mm).
@@ -161,11 +187,7 @@ def offset_mesh(V, F, T, h=0.5, log=print, extra=None, band_extra=0.0, return_fi
         todo = todo[todo_mask(g[todo], lb[todo])]
     if len(todo):   # cas résiduels : recherche exhaustive dans la boule utile
         log(f"  raffinement exhaustif : {len(todo):,} voxels")
-        X = centers(bidx[todo])
-        for j, lst in enumerate(tree.query_ball_point(X, r=np.minimum(g[todo], cap) + tl[todo] + 1e-6, workers=-1)):
-            if lst:
-                lst = np.asarray(lst)
-                g[todo[j]] = min(g[todo[j]], np.min(np.linalg.norm(S[lst] - X[j], axis=1) - ST[lst]))
+        _exhaustive(tree, S, ST, centers(bidx[todo]), np.minimum(g[todo], cap) + tl[todo] + 1e-6, g, todo)
     phi[bidx] = g
     phi = phi.reshape(shape_)
     del g, lb, tl, bidx
