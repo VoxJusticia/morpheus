@@ -6,4 +6,9 @@ if not exist ".venv\Scripts\pythonw.exe" (
     pause
     exit /b 1
 )
-start "" ".venv\Scripts\pythonw.exe" -m morpheus %*
+rem Morpheus.exe : lanceur au nom de l'appli (cree par "python -m morpheus.raccourci"), sinon pythonw
+if exist ".venv\Scripts\Morpheus.exe" (
+    start "" ".venv\Scripts\Morpheus.exe" -m morpheus %*
+) else (
+    start "" ".venv\Scripts\pythonw.exe" -m morpheus %*
+)

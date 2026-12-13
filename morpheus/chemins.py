@@ -24,16 +24,19 @@ def dossier_cache():
 def commande_calcul():
     """Commande qui lance le calcul en ligne de commande (sortie texte lisible par l'interface)."""
     exe = Path(sys.executable)
-    if exe.name.lower() == "pythonw.exe" and (exe.parent / "python.exe").exists():
-        exe = exe.parent / "python.exe"      # pythonw n'a pas de sortie : le journal serait vide
+    if exe.name.lower() != "python.exe" and (exe.parent / "python.exe").exists():
+        exe = exe.parent / "python.exe"      # pythonw / Morpheus.exe n'ont pas de sortie : le journal serait vide
     return [str(exe), "-u", "-m", "morpheus"]
 
 
 def commande_appli():
     """Commande qui ouvre l'interface (utilisée par les autres applis pour nous envoyer un fichier)."""
     exe = Path(sys.executable)
-    if sys.platform == "win32" and (exe.parent / "pythonw.exe").exists():
-        exe = exe.parent / "pythonw.exe"     # pas de fenêtre de console
+    if sys.platform == "win32":
+        for nom in ("Morpheus.exe", "pythonw.exe"):     # lanceur à notre nom (raccourci.py), sinon pythonw
+            if (exe.parent / nom).exists():
+                exe = exe.parent / nom
+                break
     return [str(exe), "-m", "morpheus"]
 
 
