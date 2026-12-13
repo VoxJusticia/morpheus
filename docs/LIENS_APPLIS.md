@@ -19,7 +19,7 @@ dossier partagé de l'utilisateur :
   "id": "morpheus",
   "nom": "Morpheus",
   "version": "1.3",
-  "commande": ["C:\\...\\Morpheus.exe"],
+  "commande": ["C:\\...\\.venv\\Scripts\\pythonw.exe", "-m", "morpheus"],
   "dossier": "C:\\...",
   "ouvre": [".step", ".stp", ".stl", ".json"]
 }

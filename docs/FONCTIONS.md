@@ -35,9 +35,6 @@ Le détail de chaque valeur réglable (avec schéma coté) est dans [PARAMETRES.
   la fenêtre s'ouvre agrandie. La version est affichée dans le titre.
 - Si le démarrage échoue, une fenêtre d'erreur s'affiche ; le détail est enregistré dans
   `.cache\erreur_demarrage.txt`.
-- `python -m morpheus.raccourci` crée aussi `.venv\Scripts\Morpheus.exe`, copie du Python de l'environnement
-  à l'icône et au nom de l'appli, pour que le Gestionnaire des tâches affiche « Morpheus ». À relancer après
-  une mise à jour de Python.
 - `python -m morpheus verifier` : contrôle rapide de l'installation (bibliothèques, OpenCascade, décalage
   réel sur une sphère, carte graphique).
 
@@ -197,7 +194,8 @@ Le calcul continue, mais le signale dans le journal, le résumé et `rapport.jso
 - Congés : OpenCascade peut refuser d'arrondir certaines arêtes, qui restent alors vives ; le nombre de congés
   réussis et refusés est dans `rapport.json` (`conges`).
 - Carte graphique : NVIDIA seulement (CUDA). Les autres cartes et les Mac calculent sur le processeur.
-- Raccourcis et lanceur `Morpheus.exe` : Windows seulement.
+- Raccourcis Bureau et menu Démarrer : Windows seulement.
+- Le Gestionnaire des tâches affiche l'appli sous le nom « Python » (c'est le programme qui l'exécute).
 - Le calcul complet prend plusieurs minutes (une dizaine pour un moignon courant) ; sur batterie, un portable
   peut être beaucoup plus lent.
 
@@ -215,8 +213,7 @@ The interface and its messages are in French; French labels are quoted below.
   scan (`.step`, `.stp`, `.stl`) or project (`.json`) given, if any.
 - A splash screen (logo, version, progress bar) follows the loading, then the window opens maximized. If
   startup fails, an error window appears and details go to `.cache\erreur_demarrage.txt`.
-- `python -m morpheus.raccourci` (Windows): desktop and Start menu shortcuts, plus `.venv\Scripts\Morpheus.exe`
-  so that Task Manager shows « Morpheus ».
+- `python -m morpheus.raccourci` (Windows): desktop and Start menu shortcuts.
 - `python -m morpheus verifier`: quick installation check.
 
 ### 2. File

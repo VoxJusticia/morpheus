@@ -73,9 +73,6 @@ fenêtre de console), lancer une fois :
 ```
 
 Le raccourci peut ensuite être épinglé à la barre des tâches (clic droit > Épingler).
-La même commande crée `.venv\Scripts\Morpheus.exe`, une copie du Python de l'environnement portant le
-nom et l'icône de l'appli : le Gestionnaire des tâches affiche ainsi « Morpheus » au lieu de « Python ».
-À relancer après une mise à jour de Python.
 
 - Panneau de gauche : fichier et axe vertical, coupe et plan de joint, silicone et zones, support,
   moule, injection, air, vis, cadre, congés, calcul. La flèche replie un groupe. La case dans le titre
@@ -226,8 +223,6 @@ Every function of the app (what it does, what is accepted or rejected, error mes
 - Graphical interface: double-click **`Lancer l'application.bat`** (or `.venv\Scripts\python -m morpheus`,
   optionally followed by a scan or project file to open).
   To get a desktop and Start menu shortcut, run once `.venv\Scripts\python -m morpheus.raccourci`.
-  It also creates `.venv\Scripts\Morpheus.exe`, a copy of the environment's Python carrying the app's
-  name and icon, so that Task Manager shows « Morpheus » instead of « Python ».
 - Each setting has a **?** button showing a dimensioned diagram; the same pages are in
   [docs/PARAMETRES.md](docs/PARAMETRES.md) (French and English). The check box in a group title adds or
   removes that part of the mold; "Générer" (generate) stays greyed out while something required is missing.

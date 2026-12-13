@@ -8,7 +8,7 @@ JSON dans un dossier partagé de l'utilisateur :
     Linux   : ~/.config/LiensApplis/<id>.json   ($XDG_CONFIG_HOME s'il est défini)
 
     {"id": "morpheus", "nom": "Morpheus", "version": "1.3",
-     "commande": ["C:\\\\...\\\\Morpheus.exe"],
+     "commande": ["C:\\\\...\\\\pythonw.exe", "-m", "morpheus"],
      "dossier": "C:\\\\...",          (facultatif : dossier de travail pour lancer la commande)
      "ouvre": [".step", ".stp", ".stl"]}
 
