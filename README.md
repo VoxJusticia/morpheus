@@ -1,10 +1,11 @@
 # Silicast : version web (v0)
 
 Version de départ de l'outil, qui tourne entièrement dans le navigateur (rien n'est envoyé sur un serveur :
-le scan reste sur votre ordinateur). Utilisable ici : https://voxjusticia.github.io/moule-manchon-occ/
+le scan reste sur votre ordinateur). Utilisable ici : https://voxjusticia.github.io/silicast/
 
 Cette version épaissit la peau en déplaçant ses sommets le long des normales lissées. La version Python
-(branche `main`) la remplace par un vrai décalage à épaisseur variable et produit des pièces en CAO native.
+(branche `main`) la remplace par un vrai décalage à épaisseur variable, produit des pièces en CAO native et
+gère les casings EMG. Elle s'installe depuis PyPI : `pipx install silicast`.
 
 - 100 % vibecoding : code écrit par une IA (Claude) à partir de mes consignes.
 - Ce n'est pas un dispositif médical ; aucune garantie (voir [LICENSE](LICENSE)).
