@@ -1,14 +1,35 @@
-"""Emplacements et commandes de l'appli (lancée depuis les sources Python).
+"""Emplacements et commandes de l'appli.
 
-Résultats dans <projet>/sortie, cache dans <projet>/.cache.
+Lancée depuis les sources (dépôt cloné) : résultats dans <projet>/sortie, cache dans <projet>/.cache.
+Installée par pip : résultats dans Documents/Silicast/sortie, cache dans le dossier de cache
+de l'utilisateur (Windows : %LOCALAPPDATA%\\Silicast\\cache).
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
 PKG = Path(__file__).resolve().parent
-ROOT = PKG.parent                                    # racine du projet
+DEPUIS_SOURCES = (PKG.parent / "pyproject.toml").exists()     # dépôt cloné (ou installation éditable)
+
+
+def _dossier_utilisateur():
+    """Dossier de travail quand l'appli est installée : Documents/Silicast (ou ~/Silicast)."""
+    docs = Path.home() / "Documents"
+    return (docs if docs.is_dir() else Path.home()) / "Silicast"
+
+
+def _cache_utilisateur():
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+        return base / "Silicast" / "cache"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Caches" / "Silicast"
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "silicast"
+
+
+ROOT = PKG.parent if DEPUIS_SOURCES else _dossier_utilisateur()      # racine du projet / de travail
 
 
 def dossier_resultats():
@@ -18,7 +39,7 @@ def dossier_resultats():
 
 def dossier_cache():
     """Cache de lecture des STEP (maillage déjà converti)."""
-    return ROOT / ".cache"
+    return ROOT / ".cache" if DEPUIS_SOURCES else _cache_utilisateur()
 
 
 def commande_calcul():
@@ -38,4 +59,6 @@ def commande_appli():
 
 
 def dossier_travail():
+    """Dossier courant du calcul lancé par l'interface (créé au besoin)."""
+    ROOT.mkdir(parents=True, exist_ok=True)
     return str(ROOT)

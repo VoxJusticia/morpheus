@@ -27,7 +27,7 @@ C'est un outil qui me manquait pour mon propre travail. Je le partage tel quel, 
 
 - **Ce n'est pas un dispositif médical.** Ce logiciel n'est ni certifié ni validé pour un usage clinique.
   Toute pièce produite doit être contrôlée par une personne qualifiée avant usage.
-- Le logiciel est fourni **sans aucune garantie** (voir [LICENSE](LICENSE)). Vous l'utilisez à vos risques.
+- Le logiciel est fourni **sans aucune garantie** (voir [LICENSE](https://github.com/VoxJusticia/silicast/blob/main/LICENSE)). Vous l'utilisez à vos risques.
 - Aucun scan ni aucune donnée de patient ne sont fournis dans ce dépôt.
 - Projet personnel : je ne m'engage pas à assurer de support. Vous pouvez ouvrir une issue, mais la
   réponse peut prendre longtemps, voire ne jamais venir.
@@ -59,8 +59,8 @@ bride fortement le processeur et la carte graphique.
 ## Interface graphique
 
 **Documentation de chaque fonction** (ce qu'elle fait, ce qui est accepté ou refusé, messages d'erreur et
-avertissements, limites) : [docs/FONCTIONS.md](docs/FONCTIONS.md). Chaque réglage avec son schéma coté :
-[docs/PARAMETRES.md](docs/PARAMETRES.md).
+avertissements, limites) : [docs/FONCTIONS.md](https://github.com/VoxJusticia/silicast/blob/main/docs/FONCTIONS.md). Chaque réglage avec son schéma coté :
+[docs/PARAMETRES.md](https://github.com/VoxJusticia/silicast/blob/main/docs/PARAMETRES.md).
 
 Double-cliquer sur **`Lancer l'application.bat`** (ou `.venv\Scripts\python -m silicast`, suivi
 éventuellement d'un scan ou d'un projet à ouvrir). Un écran de démarrage suit le chargement.
@@ -80,9 +80,9 @@ Le raccourci peut ensuite être épinglé à la barre des tâches (clic droit > 
   sont cochés par défaut, l'air sous pression non. « Générer » reste grisé tant qu'il manque quelque
   chose (la raison est affichée dessous).
 - Bouton **?** à côté de chaque réglage : schéma coté et explication. Les mêmes pages sont dans
-  [docs/PARAMETRES.md](docs/PARAMETRES.md).
+  [docs/PARAMETRES.md](https://github.com/VoxJusticia/silicast/blob/main/docs/PARAMETRES.md).
 - Bouton **Envoyer les pièces vers…** : ouvre les pièces générées dans une autre application compatible
-  (et inversement, une autre application peut envoyer un scan ici). Voir [docs/LIENS_APPLIS.md](docs/LIENS_APPLIS.md).
+  (et inversement, une autre application peut envoyer un scan ici). Voir [docs/LIENS_APPLIS.md](https://github.com/VoxJusticia/silicast/blob/main/docs/LIENS_APPLIS.md).
 - Vue 3D : clic gauche + glisser pour tourner, molette pour zoomer. Pour placer un point (contour d'une
   zone, région à épaissir, point d'injection) : choisir l'action, puis clic gauche **sans glisser** sur la
   peau. La zone sélectionnée dans la liste est entourée en rouge ; son épaisseur se modifie directement.
@@ -162,7 +162,7 @@ contrôlés (résultat non vide, valide, d'un seul tenant) avec des stratégies 
 
 ## Licence
 
-[MIT](LICENSE) : vous pouvez réutiliser, modifier et redistribuer ce code, à condition de conserver la
+[MIT](https://github.com/VoxJusticia/silicast/blob/main/LICENSE) : vous pouvez réutiliser, modifier et redistribuer ce code, à condition de conserver la
 mention de copyright et le texte de la licence.
 
 ---
@@ -196,7 +196,7 @@ The interface, the messages and the code comments are in French.
 
 - **This is not a medical device.** This software is neither certified nor validated for clinical use.
   Any part it produces must be checked by a qualified person before use.
-- The software is provided **without any warranty** (see [LICENSE](LICENSE)). Use it at your own risk.
+- The software is provided **without any warranty** (see [LICENSE](https://github.com/VoxJusticia/silicast/blob/main/LICENSE)). Use it at your own risk.
 - No scan and no patient data are included in this repository.
 - Personal project: no support is guaranteed. You may open an issue, but an answer may take a long time,
   or never come.
@@ -218,13 +218,13 @@ throttles the CPU and GPU heavily.
 ### Usage
 
 Every function of the app (what it does, what is accepted or rejected, error messages, warnings, limits):
-[docs/FONCTIONS.md](docs/FONCTIONS.md). Every setting with its dimensioned diagram: [docs/PARAMETRES.md](docs/PARAMETRES.md).
+[docs/FONCTIONS.md](https://github.com/VoxJusticia/silicast/blob/main/docs/FONCTIONS.md). Every setting with its dimensioned diagram: [docs/PARAMETRES.md](https://github.com/VoxJusticia/silicast/blob/main/docs/PARAMETRES.md).
 
 - Graphical interface: double-click **`Lancer l'application.bat`** (or `.venv\Scripts\python -m silicast`,
   optionally followed by a scan or project file to open).
   To get a desktop and Start menu shortcut, run once `.venv\Scripts\python -m silicast.raccourci`.
 - Each setting has a **?** button showing a dimensioned diagram; the same pages are in
-  [docs/PARAMETRES.md](docs/PARAMETRES.md) (French and English). The check box in a group title adds or
+  [docs/PARAMETRES.md](https://github.com/VoxJusticia/silicast/blob/main/docs/PARAMETRES.md) (French and English). The check box in a group title adds or
   removes that part of the mold; "Générer" (generate) stays greyed out while something required is missing.
 - In the 3D view: left click + drag to rotate, wheel to zoom; to place a point (zone outline, injection
   point), choose the action, then left click **without dragging** on the skin.
@@ -239,5 +239,5 @@ one, runs on a single CPU core).
 
 ### License
 
-[MIT](LICENSE): you may reuse, modify and redistribute this code, provided you keep the copyright notice
+[MIT](https://github.com/VoxJusticia/silicast/blob/main/LICENSE): you may reuse, modify and redistribute this code, provided you keep the copyright notice
 and the license text.
