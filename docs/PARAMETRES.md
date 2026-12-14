@@ -612,9 +612,9 @@ Finesse du calcul de l'épaississement (taille des cellules de la grille). Plus 
 
 `surfaces` — défaut / default : `—`
 
-nurbs : peau et cavité en vraies surfaces lisses (B-spline), extérieur à facettes avec congés. facettes : tout en petites faces planes. nurbs-integral : tout en NURBS (expérimental).
+nurbs : peau et cavité en vraies surfaces lisses (B-spline), extérieur à facettes avec congés. facettes : tout en petites faces planes, sauf le noyau, construit en NURBS quand c'est possible (nécessaire au congé du pied des ergots). nurbs-integral : tout en NURBS (expérimental).
 
-*nurbs: skin and cavity as true smooth surfaces (B-spline), faceted outside with fillets. facettes: everything as small flat faces. nurbs-integral: everything NURBS (experimental).*
+*nurbs: skin and cavity as true smooth surfaces (B-spline), faceted outside with fillets. facettes: everything as small flat faces, except the core, built as NURBS when possible (needed for the lug foot fillet). nurbs-integral: everything NURBS (experimental).*
 
 ### Faces des surfaces organiques / Organic surface faces
 

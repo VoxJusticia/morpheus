@@ -530,7 +530,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.surfaces = QtWidgets.QComboBox()
         self.surfaces.addItems(["facettes", "nurbs", "nurbs-integral"])
         self.surfaces.setCurrentText("nurbs")
-        self.surfaces.setToolTip("facettes : surfaces à facettes ; nurbs : peau et cavité en vraies surfaces "
+        self.surfaces.setToolTip("facettes : surfaces à facettes (noyau en NURBS si possible) ; nurbs : peau et cavité en vraies surfaces "
                                  "lisses, extérieur à facettes avec congés ; nurbs-integral : tout en NURBS "
                                  "(expérimental, congés coque/plaque souvent refusés)")
         f.addRow("Surfaces organiques", self._with_help(self.surfaces, "surfaces"))

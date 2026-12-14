@@ -92,7 +92,7 @@ def main(argv=None):
     m.add_argument("--pas", type=float, default=0.5, help="pas de grille du décalage (mm)")
     m.add_argument("--surfaces", choices=["facettes", "nurbs", "nurbs-integral"], default="nurbs",
                    help="nurbs (défaut) = peau et cavité en vraies NURBS, extérieur de coque à facettes avec "
-                        "congés ; facettes = tout à facettes ; nurbs-integral = tout en NURBS (expérimental, "
+                        "congés ; facettes = tout à facettes sauf le noyau (NURBS si possible) ; nurbs-integral = tout en NURBS (expérimental, "
                         "congés coque / plaque souvent refusés)")
     m.add_argument("--faces-organiques", type=int, default=40000,
                    help="faces des surfaces cavité et coque après décimation, défaut 40000")

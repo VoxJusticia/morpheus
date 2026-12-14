@@ -416,8 +416,26 @@ def build_mold(V, F, p, T=None, tubes=(), pas=0.5, faces_organiques=40000, surfa
             warn.append(f"NURBS impossible ({e}) : surfaces à facettes")
             log(f"  {e} -> surfaces à facettes")
             surfaces = "facettes"
+    core_nurbs = surfaces == "nurbs"
+    if surfaces == "facettes" and p.get("ergFillet", 0) > 0 and "peau" not in nurbs_info:
+        # le congé du pied des ergots plante OpenCascade (erreur native) sur un support à facettes :
+        # le noyau passe automatiquement en NURBS ; le reste du moule reste à facettes
+        from . import nurbs as N
+        log("Facettes : noyau en NURBS (congé du pied des ergots)…")
+        try:
+            ax = N.Axis(VM, F, H, log=log)
+            f_skin, srf_skin, info = N.fit_mesh(VM, F, ax, H, log=log, label="peau")
+            if info["ecart_max"] <= 0.3:
+                nurbs_info["peau"] = info
+                core_nurbs = True
+                warn.append("surfaces à facettes : noyau construit en NURBS automatiquement "
+                            "(congé du pied des ergots)")
+            else:
+                log(f"  écart {info['ecart_max']:.2f} mm au scan : noyau gardé à facettes")
+        except ValueError as e:
+            log(f"  NURBS du noyau impossible ({e}) : noyau à facettes")
     log("Noyau : ergots et drain…")
-    if surfaces == "nurbs":
+    if core_nurbs:
         core0 = N.core_solid(srf_skin, H)
     else:
         core0 = mesh_to_solid(Vs, [list(f) for f in Ft] + quads + [bottom_poly] + island_polys)
@@ -433,7 +451,12 @@ def build_mold(V, F, p, T=None, tubes=(), pas=0.5, faces_organiques=40000, surfa
             sh, _, _ = O.fillet(sh, cls["convex"], p["filletOut"], log, "ergot")
         ergot_shapes.append(sh)
     core = O.fuse([core0] + ergot_shapes)
-    if p.get("ergFillet", 0) > 0 and ergs:
+    if p.get("ergFillet", 0) > 0 and ergs and not core_nurbs:
+        # en facettes, le flanc du support est fait de nombreuses petites faces : le congé doit les
+        # enchaîner et OpenCascade plante (erreur native, impossible à rattraper) -> pied laissé vif
+        warn.append(f"surfaces à facettes : congé de {p['ergFillet']:g} mm au pied des ergots non posé "
+                    "(pied vif)")
+    elif p.get("ergFillet", 0) > 0 and ergs:
         # pied des ergots : arêtes rentrantes ergot / support, petit congé
         cls = O.classify_edges(core)
         sel = []
@@ -522,7 +545,7 @@ def build_mold(V, F, p, T=None, tubes=(), pas=0.5, faces_organiques=40000, surfa
             P0 = np.asarray(c["P"], float)
             Pm = Fr.fwd(P0)[0]
             cm.append(dict(P=Pm, **{q: Fr.fwd(P0 + np.asarray(c[q], float))[0] - Pm for q in ("n", "v", "w")}))
-        if surfaces == "nurbs":
+        if core_nurbs:
             Vk, Fk = N.dense_mesh(f_skin)          # peau du noyau réellement imprimée
         else:
             Vk, Fk = Vt, Ft

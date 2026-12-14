@@ -136,7 +136,7 @@ n'apparaît que s'il est **impossible** de tous les placer ; « Générer » est
 | Fonction | Ce qu'elle fait | Accepté / refusé |
 |---|---|---|
 | **Pas de grille** | Finesse du calcul de l'épaississement. | 0,2 à 2 mm. Plus petit = plus précis et plus long. Doit rester ≤ la moitié de la plus petite épaisseur. |
-| **Surfaces organiques** | `nurbs` (défaut) : peau et cavité en vraies surfaces lisses, extérieur de coque à facettes avec congés. `facettes` : tout à facettes. `nurbs-integral` : tout en NURBS (expérimental). | Si la NURBS est impossible (contre-dépouille, écart au scan), repli automatique en facettes avec avertissement. |
+| **Surfaces organiques** | `nurbs` (défaut) : peau et cavité en vraies surfaces lisses, extérieur de coque à facettes avec congés. `facettes` : tout à facettes, sauf le noyau, construit automatiquement en NURBS quand c'est possible (le congé du pied des ergots l'exige). `nurbs-integral` : tout en NURBS (expérimental). | Si la NURBS est impossible (contre-dépouille, écart au scan), repli automatique en facettes avec avertissement. |
 | **Faces des surfaces organiques** | Nombre de triangles des surfaces à facettes. | 5 000 à 500 000. |
 | **Utiliser la carte graphique** | Calcul accéléré sur carte NVIDIA (CuPy). | Sans carte NVIDIA, sans pilote récent ou sans CuPy : calcul sur tous les cœurs du processeur, mêmes résultats. Le type de calcul utilisé est affiché dessous. |
 | **Coque en triangles uniformes** (expérimental) | Triangles réguliers, plus simples à reprendre en CAO. | Décochée par défaut : assemblage parfois beaucoup plus long. |
@@ -213,6 +213,8 @@ Le calcul continue, mais le signale dans le journal, le résumé et `rapport.jso
 | N petit(s) contour(s) supplémentaire(s) à la coupe, bouché(s) à plat | La coupe traverse aussi de petits morceaux du scan, fermés à plat. |
 | peau NURBS : écart local de … mm au scan | La surface lisse s'écarte localement du scan (arête vive). Le mode `facettes` le reproduit exactement. |
 | NURBS impossible : surfaces à facettes | Repli automatique en facettes. |
+| surfaces à facettes : noyau construit en NURBS automatiquement | En mode `facettes`, le noyau est en NURBS pour pouvoir poser le congé du pied des ergots ; le reste du moule est à facettes. |
+| surfaces à facettes : congé de … mm au pied des ergots non posé | Le noyau n'a pas pu passer en NURBS (écart au scan trop grand) : le pied des ergots reste vif. |
 | ergot à …° coupé par le plan de joint | Changer l'angle de l'ergot pour qu'il soit d'un seul côté. |
 | le drain touche un ergot | Changer l'angle du drain ou des ergots. |
 | trou d'air : pas de cavité à … mm | La hauteur des trous d'air est hors de la cavité. |
