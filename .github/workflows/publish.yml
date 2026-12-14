@@ -8,6 +8,10 @@ on:
     types: [published]
   workflow_dispatch:
 
+# droits minimaux du jeton GitHub : lecture seule ; les jobs de publication n'ajoutent que id-token
+permissions:
+  contents: read
+
 jobs:
   construire:
     runs-on: ubuntu-latest
