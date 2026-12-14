@@ -78,7 +78,8 @@ def main(argv=None):
     m = sub.add_parser("moule", help="générer noyau + demi-moules A et B (STEP natifs)")
     m.add_argument("entree", help="peau fermée : STEP ou STL")
     m.add_argument("-o", "--sortie", required=True, help="dossier de sortie")
-    m.add_argument("--config", help="fichier JSON {params, zones, tubes, axe, pas, faces_organiques} (interface)")
+    m.add_argument("--config", help="fichier JSON {params, zones, tubes, axe, pas, faces_organiques, casings} "
+                                    "(interface)")
     m.add_argument("--axe", default="Z", choices=["X", "Y", "Z"], help="axe vertical du moignon dans le fichier")
     m.add_argument("--coupe", type=float, help="hauteur de coupe z (repère de travail, mm)")
     m.add_argument("--angle", type=float, help="angle de la normale au plan de joint (°), défaut auto")
@@ -143,7 +144,7 @@ def main(argv=None):
                 pass
             p[k] = v
         tubes = [[float(c) for c in t.split(",")] for t in a.tube]
-        axe, pas, nfo, surf = a.axe, a.pas, a.faces_organiques, a.surfaces
+        axe, pas, nfo, surf, cas = a.axe, a.pas, a.faces_organiques, a.surfaces, None
         if a.config:
             cfg = json.load(open(a.config, encoding="utf-8"))
             p.update({k: v for k, v in cfg.get("params", {}).items() if k in DEFAULTS})
@@ -153,10 +154,11 @@ def main(argv=None):
             pas = cfg.get("pas", pas)
             nfo = cfg.get("faces_organiques", nfo)
             surf = cfg.get("surfaces", surf)
+            cas = cfg.get("casings")
         if p.get("zCut") is None:
             ap.error("hauteur de coupe obligatoire (--coupe ou params.zCut dans --config)")
         run_mold(a.entree, a.sortie, p, zones=zones, tubes=tubes, pas=pas, faces_organiques=nfo, axe=axe,
-                 surfaces=surf)
+                 surfaces=surf, casings=cas)
     elif a.cmd == "verifier":
         verifier()
     elif a.cmd == "voir":

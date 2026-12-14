@@ -12,6 +12,7 @@ Le détail de chaque valeur réglable (avec schéma coté) est dans [PARAMETRES.
 3. [Coupe et plan de joint](#3-coupe-et-plan-de-joint)
 4. [Silicone et zones](#4-silicone-et-zones)
 5. [Parties du moule activables](#5-parties-du-moule-activables)
+5 bis. [Casings EMG](#5-bis-casings-emg)
 6. [Calcul et génération](#6-calcul-et-génération)
 7. [Vue 3D](#7-vue-3d)
 8. [Résultats](#8-résultats)
@@ -74,7 +75,7 @@ Le détail de chaque valeur réglable (avec schéma coté) est dans [PARAMETRES.
 | **Annuler le point** | Retire le dernier point ; après fermeture, rouvre le contour. | — |
 | **Fermer le tracé** | Relie les points en un contour fermé qui suit la peau. | **3 points minimum.** Les points sont reliés chacun à leurs plus proches voisins, **quel que soit l'ordre des clics** (pas de croisement). Refus si des points ne sont pas reliés sur la surface (morceaux séparés). |
 | Choix de la région | Après fermeture, les régions séparées par le contour sont **colorées** ; un clic dans l'une d'elles choisit la région à épaissir (intérieur ou extérieur du contour). | Un clic sur le contour lui-même est refusé : cliquer franchement d'un côté. |
-| **Liste des zones** | Sélectionner une zone l'entoure en rouge ; « Épaisseur de la zone » la modifie alors. | — |
+| **Liste des zones** | Sélectionner une zone l'entoure en rouge ; « Épaisseur de la zone » la modifie alors. Une zone qui vient d'être créée n'est pas sélectionnée : le champ prépare alors la zone suivante. | Zones superposées : en chaque point, l'épaisseur la plus forte l'emporte (une zone de 4 mm autour d'une zone de 6 mm ne l'efface pas). |
 | **Supprimer la zone sélectionnée** | Retire la zone. | — |
 
 - Dans une zone, l'épaisseur est pleine dans toute la région (jamais réduite) ; la transition vers l'épaisseur
@@ -90,6 +91,7 @@ La case dans le titre d'un groupe ajoute ou retire cette partie du moule.
 | Moule moignon (support) | cochée | **oui** | « Générer » grisé. |
 | Injection | cochée | non | Pas de tube d'injection. Cochée, elle exige un **point d'injection** (« Placer le point d'injection », clic sur la peau ; « Retirer » l'enlève). |
 | Air sous pression | décochée | non | Pas de trous d'air. Cochée : un trou par demi-moule, hauteur auto (milieu de la cavité) ou saisie. |
+| Casings EMG | décochée | non | Pas de plots. Cochée, elle exige l'**esquisse du casing** et le **pli du coude** (voir [5 bis](#5-bis-casings-emg)). |
 | Vis d'assemblage | cochée | non | Ni trous de vis ni trous d'angle. |
 | Cadre et plaque de joint | cochée | **oui** | « Générer » grisé. |
 | Congés | cochée | non | Arêtes vives. **Avertissement** : sans congés, la coque s'amincit par endroits (1,5 mm mesuré à l'essai pour 3 mm demandés). |
@@ -98,6 +100,36 @@ Valeurs de chaque groupe : voir [PARAMETRES.md](PARAMETRES.md). Particularités 
 - « Ergots : angles » est une liste d'angles en degrés séparés par des virgules.
 - « Répartition » des vis : **pas** (distance entre trous) ou **nombre** (nombre de trous).
 - Toutes les valeurs sont positives, sauf le décalage du plan de joint et l'angle du drain.
+
+## 5 bis. Casings EMG
+
+Place des casings d'électrodes EMG à travers le liner. La coque du moule reçoit un **plot** par casing :
+l'esquisse du casing extrudée depuis la coque vers la peau, arrêtée à `casingGap` (0,4 mm par défaut) du
+noyau **en tout point** (son fond suit la peau). Les deux moules ne se touchent donc jamais ; le silicone
+laisse sous chaque plot un **film de 0,4 mm, à découper** après démoulage. Le **liner exporté en CAO**
+(`liner.step`) est, lui, percé de part en part à chaque casing.
+
+| Fonction | Ce qu'elle fait | Accepté / refusé |
+|---|---|---|
+| **Esquisse du casing…** | Ouvre une **autre fenêtre** : le STEP du casing en 3D et son esquisse. | STEP seulement. |
+| Face de contact : **+X … −Z** | Choisit la vue qui montre la face de contact (la face posée sur la peau). | La tranche prise pour l'esquisse est colorée en orange. |
+| **ou cliquer la face** | Puis clic gauche (sans glisser) sur la face de contact. | La face cliquée est en rouge ; elle peut être inclinée. |
+| **Tranche prise sous la face** | Épaisseur du casing, sous la face de contact, dont le contour forme l'esquisse (en général l'épaisseur du liner). Une collerette plus haute n'est pas prise. | 0,2 à 50 mm. Refus si la tranche est vide. |
+| Esquisse (à droite) | Contour généré, **modifiable** : glisser un point, double-clic sur un côté pour en ajouter un, clic droit pour en retirer un, molette pour zoomer. Le haut de l'esquisse est l'**axe du bras** (grand axe du casing posé le long du bras). La silhouette du casing entier est en pointillés. | 3 points minimum. Un contour qui se croise est corrigé. |
+| **Tourner de 90°**, **Simplifier**, **Réinitialiser**, **Agrandir de**, **Rectangle arrondi** | Outils d'édition de l'esquisse. Réinitialiser revient au contour tiré du STEP. | — |
+| **Utiliser cette esquisse** | Transmet l'esquisse à la fenêtre principale (et coche « Casings EMG »). | — |
+| **Placer le pli du coude** | Clic sur la peau au milieu du pli du coude. Il fixe le départ des anneaux et l'**angle 0°** (côté du pli). | — |
+| **+ Zone à éviter** | Contour fermé sur la peau, comme une zone d'épaisseur (contour orange dans la vue) : aucun casing n'y est posé. Sans effet sur l'épaisseur. | Mêmes règles que les zones. |
+| Réglages | Nombre par anneau, répartition (« nombre » sur 360° ou « pas » angulaire), angle du premier, **un seul anneau** (cochée par défaut : tous les casings sur un anneau ; décochée : nombre d'anneaux et pas entre anneaux), nombre d'anneaux, distance du pli du coude au bord des casings côté coude (le long de l'axe), pas entre anneaux, jeu plot / noyau, écart minimal et angle minimal entre casings, agrandissement de l'esquisse. Voir [PARAMETRES.md](PARAMETRES.md). | — |
+| Aperçu | Empreintes vertes sur la peau, recalculées à chaque changement ; message sous les réglages. | — |
+
+**Placement.** Chaque casing est posé sur la peau, orienté selon la normale moyenne sous son empreinte, son
+grand axe le long du bras. Un casing est refusé à un endroit s'il tombe dans une zone à éviter, à moins de
+2 mm de la coupe, ou trop près d'un autre (écart ou angle minimal). Les casings refusés sont **replacés** :
+d'abord sur le même anneau (mode « nombre » : répartis le plus régulièrement possible sur l'arc libre ; mode
+« pas » : même pas angulaire, bloc décalé le moins possible), puis, avec plusieurs anneaux seulement, sur les
+autres anneaux. Avec « un seul anneau » (par défaut), ils restent toujours sur cet anneau. Un message
+n'apparaît que s'il est **impossible** de tous les placer ; « Générer » est alors grisé.
 
 ## 6. Calcul et génération
 
@@ -109,10 +141,10 @@ Valeurs de chaque groupe : voir [PARAMETRES.md](PARAMETRES.md). Particularités 
 | **Utiliser la carte graphique** | Calcul accéléré sur carte NVIDIA (CuPy). | Sans carte NVIDIA, sans pilote récent ou sans CuPy : calcul sur tous les cœurs du processeur, mêmes résultats. Le type de calcul utilisé est affiché dessous. |
 | **Coque en triangles uniformes** (expérimental) | Triangles réguliers, plus simples à reprendre en CAO. | Décochée par défaut : assemblage parfois beaucoup plus long. |
 | **Dossier de sortie** | Où les pièces sont écrites (`sortie\moule` par défaut). | — |
-| **Générer moignon + moule** | Lance le calcul (plusieurs minutes) dans un processus séparé. | **Grisé** tant qu'il manque quelque chose ; la raison est écrite dessous : scan non ouvert, coupe hors du moignon, partie indispensable décochée, injection cochée sans point. |
+| **Générer moignon + moule** | Lance le calcul dans un processus séparé. La barre d'état et la barre de progression indiquent la durée habituelle : environ 12 min, ou 35 min avec des casings EMG. | **Grisé** tant qu'il manque quelque chose ; la raison est écrite dessous : scan non ouvert, coupe hors du moignon, partie indispensable décochée, injection cochée sans point. |
 | **Annuler** | Arrête le calcul en cours. | — |
 | Barre de progression, journal | Suivent les étapes du calcul. | — |
-| Résumé | Pièces valides ou non, dimensions du moule, nombre de vis, volume de silicone, écart d'épaisseur, coque au plus mince, volume de chaque pièce, avertissements. La durée s'affiche dans la barre d'état. | — |
+| Résumé | Pièces valides ou non, dimensions du moule, nombre de vis, volume de silicone (films sous les casings compris), écart d'épaisseur, coque au plus mince, film de silicone sous les casings, volume de chaque pièce, avertissements. La durée s'affiche dans la barre d'état. | — |
 | **Ouvrir le dossier des résultats** | Ouvre le dossier de sortie. | Actif après un calcul. |
 
 ## 7. Vue 3D
@@ -133,7 +165,7 @@ Dans le dossier de sortie :
 |---|---|
 | `moule_moignon.step` / `.stl` | Noyau : le moignon imprimable avec son support, ses ergots et son drain. |
 | `moule_final_A.step` / `.stl`, `moule_final_B.step` / `.stl` | Les deux demi-moules (coque, plaque de joint, cadre, vis, tube, trous d'air). |
-| `liner.step` / `.stl` | Le silicone : moignon épaissi moins moignon d'origine. |
+| `liner.step` / `.stl` | Le silicone : moignon épaissi moins moignon d'origine ; percé de part en part à chaque casing EMG. |
 | `rapport.json` | Mesures : volume de silicone, écart d'épaisseur, épaisseur mini de coque, validité de chaque solide, congés réussis ou refusés, durées, avertissements. |
 | `projet.json` | Les réglages utilisés (rechargeables avec « Projet… »). |
 
@@ -145,7 +177,7 @@ la paroi en biais là où la peau est inclinée et paraît plus large que l'épa
 ## 9. Envoyer vers une autre application
 
 - **Envoyer les pièces vers…** (actif après un calcul) : ouvre le noyau, les deux demi-moules et le liner, en
-  STEP ou en STL, dans une autre application compatible (par exemple Atlas).
+  STEP ou en STL, dans une autre application compatible (par exemple Atlas-Fab).
 - Aucune application compatible trouvée : un message demande de lancer une fois l'application de destination
   pour qu'elle s'enregistre.
 - Une autre application peut envoyer un scan ou un projet à Silicast, qui l'ouvre au démarrage.
@@ -166,6 +198,10 @@ la paroi en biais là où la peau est inclinée et paraît plus large que l'épa
 | Enveloppe noyau incorrecte / arêtes non-manifold à la coupe | La coupe passe dans une zone du scan mal formée. | Déplacer légèrement la hauteur de coupe, ou réparer le scan. |
 | … morceaux séparés au lieu d'un seul solide / résultat vide / solide invalide | Échec d'une opération booléenne d'OpenCascade (géométrie limite). | Voir le journal ; changer légèrement un réglage (coupe, angle, congés) ou passer en surfaces `facettes`. |
 | NURBS de la cavité ou de la coque impossible | La surface lisse n'a pas pu être construite. | Relancer en surfaces `facettes`. |
+| Casings : impossible de placer les N casings : M au plus | Trop de casings pour la place libre (zones à éviter, écart ou angle minimal, coupe). | Réduire le nombre ou les écarts, déplacer une zone, ajouter un anneau. |
+| Casings : anneau N … hors du moignon | L'anneau tombe sous la coupe ou dans le bout arrondi. | Réduire la distance au pli du coude ou le pas entre anneaux, ou déplacer le pli du coude. |
+| Tranche vide : face de contact mal choisie | La vue choisie ne montre pas de face du casing. | Choisir une autre vue ou cliquer la face. |
+| Esquisse trop découpée pour être maillée | Esquisse très irrégulière. | « Simplifier » l'esquisse. |
 | « Générer » grisé | Voir la raison affichée sous le bouton. | Compléter ce qui manque. |
 
 ## 11. Avertissements
@@ -182,6 +218,8 @@ Le calcul continue, mais le signale dans le journal, le résumé et `rapport.jso
 | trou d'air : pas de cavité à … mm | La hauteur des trous d'air est hors de la cavité. |
 | assemblage : repli après … | La première méthode d'assemblage a échoué ; une méthode de secours a été utilisée (plus longue). |
 | … éclat(s) de moins de … mm³ retiré(s) | Minuscules morceaux isolés supprimés après un booléen. |
+| casing N à cheval sur le plan de joint | Le plot est partagé entre les deux demi-moules (la plus petite part est indiquée). |
+| casing N : plot à … mm du noyau seulement | Le jeu mesuré est inférieur au jeu demandé (ne devrait pas arriver). |
 
 ## 12. Limites connues
 
@@ -196,7 +234,11 @@ Le calcul continue, mais le signale dans le journal, le résumé et `rapport.jso
 - Carte graphique : NVIDIA seulement (CUDA). Les autres cartes et les Mac calculent sur le processeur.
 - Raccourcis Bureau et menu Démarrer : Windows seulement.
 - Le Gestionnaire des tâches affiche l'appli sous le nom « Python » (c'est le programme qui l'exécute).
-- Le calcul complet prend plusieurs minutes (une dizaine pour un moignon courant) ; sur batterie, un portable
+- Casings EMG : l'écart entre deux casings est mesuré dans le plan de la peau (approché sur une peau très
+  courbe) ; un plot qui n'est pas dans l'axe d'ouverture du moule fait contre-dépouille dans le silicone
+  (le silicone se déforme au démoulage).
+- Le calcul complet prend plusieurs minutes (une dizaine pour un moignon courant, environ 35 avec des casings
+  EMG) ; sur batterie, un portable
   peut être beaucoup plus lent.
 
 ---
@@ -250,9 +292,35 @@ The interface and its messages are in French; French labels are quoted below.
 | Support (core) | on | **yes** | « Générer » greyed out |
 | Injection | on | no | no tube; when on, an **injection point** is required |
 | Compressed air | off | no | no air holes |
+| EMG casings | off | no | no plugs; when on, the **casing sketch** and the **elbow crease** are required |
 | Bolts | on | no | no bolt or corner holes |
 | Frame and parting plate | on | **yes** | « Générer » greyed out |
 | Fillets | on | no | sharp edges; **warning**: the shell gets thinner in places (1.5 mm measured for 3 mm requested) |
+
+### 5 bis. EMG casings
+
+EMG electrode casings go through the liner. The mold shell gets one **plug** per casing: the casing sketch
+extruded from the shell towards the skin, stopping `casingGap` (0.4 mm by default) away from the core **at
+every point** (its bottom follows the skin). The molds never touch; the silicone leaves a **0.4 mm film** under
+each plug, **to be cut** after demolding. The **exported CAD liner** is cut right through at each casing.
+
+- **Esquisse du casing…** opens **another window** with the casing STEP in 3D. Pick the view that shows the
+  contact face (**+X … −Z**) or **click the face**. The sketch is the outline of a slice (« Tranche », usually the
+  liner thickness) under the contact face; a higher flange is ignored. The sketch is **editable** (drag a point,
+  double-click a side to add one, right-click to remove one; rotate 90°, simplify, reset, grow, rounded
+  rectangle). Its top is the **arm axis**. **Utiliser cette esquisse** sends it to the main window.
+- **Placer le pli du coude**: click the middle of the elbow crease on the skin; it sets where rings start and
+  the **0° angle**. **+ Zone à éviter**: a closed outline on the skin (orange) where no casing goes.
+- Settings: number per ring, layout (« nombre » over 360° or « pas » angle step), first angle, **single ring**
+  (checked by default: all casings on one ring; unchecked: number of rings and ring pitch), number of rings,
+  distance from the elbow crease to the casing edge nearest the elbow (along the axis), ring pitch, plug / core gap, minimum gap and minimum angle
+  between casings, sketch growth. Live preview in green.
+- Each casing sits on the skin, oriented along the mean normal under its footprint, long axis along the arm.
+  Casings rejected at a position (zone to avoid, within 2 mm of the cut, too close to another) are **placed
+  again**: same ring first (« nombre »: spread as evenly as possible over the free arc; « pas »: same angle
+  step, block shifted as little as possible), then, only with several rings, other rings. With « single ring »
+  (default) they always stay on that ring. A message only appears if placing them all is
+  **impossible**; « Générer » is then greyed out.
 
 ### 6. Computation
 
@@ -278,7 +346,7 @@ angle and looks wider than the real thickness.
 
 ### 9. Sending to another app
 
-**Envoyer les pièces vers…** opens the parts in another compatible app (e.g. Atlas); if none is registered, a
+**Envoyer les pièces vers…** opens the parts in another compatible app (e.g. Atlas-Fab); if none is registered, a
 message asks to start it once. Other apps can send a scan or project to Silicast. See
 [LIENS_APPLIS.md](LIENS_APPLIS.md).
 

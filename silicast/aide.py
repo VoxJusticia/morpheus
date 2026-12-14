@@ -430,8 +430,89 @@ def v_silicone(k):
     return s
 
 
+def v_casing(k):
+    """Coupe à travers un casing : plot de la coque arrêté au-dessus de la peau."""
+    s = S("Coupe à travers un casing EMG")
+    s.path("M 30,330 L 30,250 C 200,240 360,240 530,250 L 530,330 Z", CORE)
+    s.path("M 30,250 C 200,240 360,240 530,250 L 530,205 C 360,195 200,195 30,205 Z", SIL)
+    s.path("M 30,205 C 200,195 360,195 530,205 L 530,150 C 360,140 200,140 30,150 Z", SHELL)
+    s.path("M 215,197 L 215,231 L 345,231 L 345,197 Z", SHELL, INK, 1.5)
+    s.text(110, 300, "noyau (peau)", INK, 11)
+    s.text(450, 228, "silicone", INK, 11)
+    s.text(110, 170, "coque du moule", INK, 11)
+    s.text(280, 120, "plot = esquisse extrudée depuis la coque", INK, 11)
+    s.line(280, 126, 280, 192, INK, 1, arrow=True)
+    if k == "casingGap":
+        s.line(345, 231, 420, 231, ACC, 1, "3,2")
+        s.line(330, 241, 420, 242, ACC, 1, "3,2")
+        s.dim(410, 231, 410, 242, "jeu", off=0, tdx=26, tdy=-2)
+        s.text(280, 280, "film de silicone à découper après démoulage", ACC, 11, bold=True)
+    elif k == "casingGrow":
+        s.path("M 205,197 L 205,236 L 355,236 L 355,197", "none", ACC, 2, "5,3")
+        s.dim(345, 212, 355, 212, "+", off=0, tdx=16, tdy=-14)
+        s.text(280, 280, "contour de l'esquisse agrandi (négatif : réduit)", ACC, 11, bold=True)
+    return s
+
+
+def v_bras(k):
+    """Vue de côté de l'avant-bras : pli du coude, anneaux de casings."""
+    s = S("Vue de côté : anneaux de casings le long du bras")
+    s.path("M 40,120 C 150,105 330,115 470,135 Q 520,190 470,245 C 330,265 150,275 40,260 Z", CORE)
+    s.line(30, 190, 510, 190, FAINT, 1, "8,4")
+    s.text(500, 180, "axe", FAINT, 11)
+    s.add(f'<circle cx="70" cy="122" r="5" fill="#16a085"/>')
+    s.text(70, 105, "pli du coude", INK, 11)
+    for x in (180, 300, 420):
+        s.line(x, 115, x, 262, FAINT, 1, "4,3")
+    for x in (180, 300):
+        for y in (150, 205):
+            s.rect(x - 14, y - 9, 28, 30, "#7fd3a0", INK, 1.2, rx=4)
+    if k == "casingFirst":
+        s.line(166, 140, 166, 300, ACC, 1, "3,2")
+        s.dim(70, 300, 166, 300, "coude → bord", off=0, tdy=8)
+    elif k == "casingRingPitch":
+        s.dim(180, 300, 300, 300, "pas", off=0, tdy=8)
+    elif k == "casingRings":
+        s.text(240, 330, "2 anneaux", ACC, 13, bold=True)
+    return s
+
+
+def v_anneau(k):
+    """Vue en bout de bras : casings autour d'un anneau, angle 0 du côté du pli du coude."""
+    s = S("Vue en bout de bras : un anneau de casings")
+    cx, cy, r = 280, 190, 105
+    s.circle(cx, cy, r, CORE)
+    s.circle(cx, cy, 3, INK)
+    s.add(f'<circle cx="{cx}" cy="{cy - r}" r="5" fill="#16a085"/>')
+    s.text(cx + 60, cy - r - 12, "côté du pli du coude (0°)", INK, 11)
+    angs = [30, 90, 150, 210, 270, 330] if k != "casingAngleStep" else [30, 75, 120, 165]
+    for a in angs:
+        t = math.radians(90 - a)
+        x, y = cx + (r + 6) * math.cos(t), cy - (r + 6) * math.sin(t)
+        s.add(f'<rect x="{x - 14:.1f}" y="{y - 6:.1f}" width="28" height="12" rx="3" fill="#7fd3a0" stroke="{INK}" '
+              f'transform="rotate({a:.1f} {x:.1f} {y:.1f})"/>')
+    if k == "casingAngle0":
+        s.arc(cx, cy, 60, 90, 60, "angle", tr=82)
+    elif k == "casingAngleStep":
+        s.arc(cx, cy, 60, 60, 15, "pas", tr=82)
+    elif k == "casingMinAngle":
+        s.arc(cx, cy, 60, 60, -30, "≥ angle min.", tr=84)
+    elif k == "casingMinGap":
+        s.leader(cx + (r + 8) * math.cos(math.radians(15)), cy - (r + 8) * math.sin(math.radians(15)), 440, 90,
+                 "écart ≥ min.")
+    elif k == "casingN":
+        s.text(cx, cy + 5, "6 par anneau", ACC, 13, bold=True)
+    elif k == "casingOneRing":
+        s.text(cx, cy - 4, "tous sur cet anneau", ACC, 12, bold=True)
+        s.text(cx, cy + 14, "(replacés dessus)", ACC, 12, bold=True)
+    elif k == "casingSpread":
+        s.text(cx, cy - 4, "nombre : sur 360°", ACC, 12, bold=True)
+        s.text(cx, cy + 14, "pas : angle imposé", ACC, 12, bold=True)
+    return s
+
+
 VIEWS = dict(dessus=v_dessus, face=v_face, support=v_support, noyau=v_noyau, tube=v_tube, conges=v_conges,
-             silicone=v_silicone)
+             silicone=v_silicone, casing=v_casing, bras=v_bras, anneau=v_anneau)
 
 # ====================================================================== textes
 # clé : (titre FR, titre EN, vue ou None, texte FR, texte EN)
@@ -579,6 +660,64 @@ DOC = {
     "filletOut": ("Congés des arêtes externes", "Outer fillets", "conges",
                   "Rayon des arrondis sur les arêtes extérieures (pièces plus agréables, meilleure impression).",
                   "Radius of the rounds on outer edges (nicer parts, better printing)."),
+    "casingN": ("Casings : nombre par anneau", "Casings: number per ring", "anneau",
+                "Nombre de casings EMG sur chaque anneau autour du bras. Si une zone à éviter ou l'écart minimal en "
+                "écarte, ils sont replacés (même anneau d'abord, puis les autres) ; un message n'apparaît que si "
+                "c'est impossible.",
+                "Number of EMG casings on each ring around the arm. If a zone to avoid or the minimum gap pushes "
+                "some away, they are placed again (same ring first, then the others); a message only appears if "
+                "this is impossible."),
+    "casingSpread": ("Casings : répartition", "Casings: layout", "anneau",
+                     "« nombre » : casings répartis régulièrement sur 360°. « pas » : un casing tous les « pas "
+                     "angulaire » degrés à partir de l'angle du premier (arc partiel possible).",
+                     "\"nombre\": casings spread evenly over 360°. \"pas\": one casing every \"angle step\" "
+                     "degrees from the first angle (a partial arc is possible)."),
+    "casingAngle0": ("Casings : angle du premier", "Casings: first angle", "anneau",
+                     "Position du premier casing autour du bras. 0° = côté du pli du coude ; les angles tournent "
+                     "autour de l'axe orienté du coude vers le bout du moignon (sens direct).",
+                     "Position of the first casing around the arm. 0° = elbow crease side; angles turn around the "
+                     "axis pointing from the elbow to the end of the limb (right-hand rule)."),
+    "casingAngleStep": ("Casings : pas angulaire", "Casings: angle step", "anneau",
+                        "Angle entre deux casings voisins d'un anneau, en mode « pas ».",
+                        "Angle between two neighbouring casings on a ring, in \"pas\" mode."),
+    "casingOneRing": ("Casings : un seul anneau", "Casings: single ring", "anneau",
+                      "Cochée (par défaut) : tous les casings sont sur un seul anneau, et un casing écarté par une "
+                      "zone à éviter est replacé sur ce même anneau. Décochée : plusieurs anneaux le long du bras "
+                      "(nombre d'anneaux, pas entre anneaux).",
+                      "Checked (default): all casings are on a single ring, and a casing pushed away by a zone to "
+                      "avoid is placed again on that same ring. Unchecked: several rings along the arm (number of "
+                      "rings, ring pitch)."),
+    "casingRings": ("Casings : nombre d'anneaux", "Casings: number of rings", "bras",
+                    "Nombre d'anneaux de casings le long du bras (« un seul anneau » décoché).",
+                    "Number of casing rings along the arm (\"single ring\" unchecked)."),
+    "casingFirst": ("Casings : distance au pli du coude", "Casings: distance from elbow crease", "bras",
+                    "Distance entre le pli du coude (point placé sur la peau) et le bord des casings le plus proche "
+                    "du coude, mesurée le long de l'axe du moignon, vers le bout.",
+                    "Distance from the elbow crease (point placed on the skin) to the edge of the casings nearest the "
+                    "elbow, measured along the limb axis, towards the end."),
+    "casingRingPitch": ("Casings : pas entre anneaux", "Casings: ring pitch", "bras",
+                        "Distance entre deux anneaux voisins, le long de l'axe (« un seul anneau » décoché).",
+                        "Distance between two neighbouring rings, along the axis (\"single ring\" unchecked)."),
+    "casingGap": ("Casings : jeu plot / noyau", "Casings: plug / core gap", "casing",
+                  "Le plot de la coque descend vers la peau et s'arrête à cette distance du noyau, pour que les "
+                  "moules ne se touchent pas. Le silicone y laisse un film de cette épaisseur, à découper. Le liner "
+                  "exporté en CAO est, lui, percé de part en part.",
+                  "The shell plug goes down towards the skin and stops this far from the core, so the molds never "
+                  "touch. The silicone leaves a film of this thickness there, to be cut. The exported CAD liner is "
+                  "cut right through."),
+    "casingMinGap": ("Casings : écart minimal", "Casings: minimum gap", "anneau",
+                     "Écart minimal entre les contours de deux casings (mesuré dans le plan de la peau). 0 = ils "
+                     "peuvent presque se toucher.",
+                     "Minimum gap between the outlines of two casings (measured in the skin plane). 0 = they may "
+                     "almost touch."),
+    "casingMinAngle": ("Casings : angle minimal", "Casings: minimum angle", "anneau",
+                       "Angle minimal entre deux casings d'un même anneau. 0 = pas de contrainte d'angle.",
+                       "Minimum angle between two casings of the same ring. 0 = no angle constraint."),
+    "casingGrow": ("Casings : agrandissement de l'esquisse", "Casings: sketch growth", "casing",
+                   "Agrandit (ou réduit, si négatif) le contour de l'esquisse avant l'extrusion : jeu autour du "
+                   "casing.",
+                   "Enlarges (or shrinks, if negative) the sketch outline before extrusion: clearance around the "
+                   "casing."),
     "pas": ("Pas de grille", "Grid step", None,
             "Finesse du calcul de l'épaississement (taille des cellules de la grille). Plus petit = plus précis "
             "mais plus lent et plus gourmand en mémoire.",
@@ -669,6 +808,10 @@ def write_docs(root=None):
                                                       "pinOn", "pinD", "pinInset"]),
               ("Cadre et plaque de joint", "Frame and parting plate",
                ["plateT", "bottomT", "frameWall", "frameLip", "frameGap", "sideMargin", "topMargin"]),
+              ("Casings EMG", "EMG casings",
+               ["casingN", "casingSpread", "casingAngle0", "casingAngleStep", "casingOneRing", "casingRings",
+                "casingFirst",
+                "casingRingPitch", "casingGap", "casingMinGap", "casingMinAngle", "casingGrow"]),
               ("Congés", "Fillets", ["filletIn", "filletOut"]),
               ("Calcul", "Computation", ["pas", "surfaces", "nfaces"])]
     out = ["# Paramètres / Parameters", "",
@@ -679,9 +822,11 @@ def write_docs(root=None):
            "Diagrams are not to scale; the dimension of the parameter is in red. On the command line, any "
            "parameter can be changed with `--param name=value`. Diagram labels are in French.*", "",
            "Parties activables dans l'interface (case dans le titre du groupe) : support et cadre (indispensables), "
-           "injection, vis, congés (cochées par défaut), air sous pression (décochée par défaut).", "",
+           "injection, vis, congés (cochées par défaut), air sous pression et casings EMG (décochées par "
+           "défaut).", "",
            "*Parts that can be switched on/off in the interface (check box in the group title): support and frame "
-           "(required), injection, bolts, fillets (on by default), compressed air (off by default).*", ""]
+           "(required), injection, bolts, fillets (on by default), compressed air and EMG casings (off by "
+           "default).*", ""]
     for fr, en, keys in groups:
         out += [f"## {fr} / {en}", ""]
         for k in keys:

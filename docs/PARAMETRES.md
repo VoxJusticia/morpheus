@@ -4,9 +4,9 @@ Chaque réglage de l'interface a un bouton **?** qui ouvre le même schéma et l
 
 *Every setting in the interface has a **?** button showing the same diagram and explanation. Diagrams are not to scale; the dimension of the parameter is in red. On the command line, any parameter can be changed with `--param name=value`. Diagram labels are in French.*
 
-Parties activables dans l'interface (case dans le titre du groupe) : support et cadre (indispensables), injection, vis, congés (cochées par défaut), air sous pression (décochée par défaut).
+Parties activables dans l'interface (case dans le titre du groupe) : support et cadre (indispensables), injection, vis, congés (cochées par défaut), air sous pression et casings EMG (décochées par défaut).
 
-*Parts that can be switched on/off in the interface (check box in the group title): support and frame (required), injection, bolts, fillets (on by default), compressed air (off by default).*
+*Parts that can be switched on/off in the interface (check box in the group title): support and frame (required), injection, bolts, fillets (on by default), compressed air and EMG casings (off by default).*
 
 ## Coupe et plan de joint / Cut and parting plane
 
@@ -453,6 +453,128 @@ Distance minimale entre la coque et l'extérieur des parois d'extrémité du cad
 Hauteur du cadre au-dessus du haut de la coque.
 
 *Height of the frame above the top of the shell.*
+
+## Casings EMG / EMG casings
+
+### Casings : nombre par anneau / Casings: number per ring
+
+`casingN` — défaut / default : `6`
+
+![Casings : nombre par anneau](schemas/casingN.svg)
+
+Nombre de casings EMG sur chaque anneau autour du bras. Si une zone à éviter ou l'écart minimal en écarte, ils sont replacés (même anneau d'abord, puis les autres) ; un message n'apparaît que si c'est impossible.
+
+*Number of EMG casings on each ring around the arm. If a zone to avoid or the minimum gap pushes some away, they are placed again (same ring first, then the others); a message only appears if this is impossible.*
+
+### Casings : répartition / Casings: layout
+
+`casingSpread` — défaut / default : `nombre`
+
+![Casings : répartition](schemas/casingSpread.svg)
+
+« nombre » : casings répartis régulièrement sur 360°. « pas » : un casing tous les « pas angulaire » degrés à partir de l'angle du premier (arc partiel possible).
+
+*"nombre": casings spread evenly over 360°. "pas": one casing every "angle step" degrees from the first angle (a partial arc is possible).*
+
+### Casings : angle du premier / Casings: first angle
+
+`casingAngle0` — défaut / default : `0`
+
+![Casings : angle du premier](schemas/casingAngle0.svg)
+
+Position du premier casing autour du bras. 0° = côté du pli du coude ; les angles tournent autour de l'axe orienté du coude vers le bout du moignon (sens direct).
+
+*Position of the first casing around the arm. 0° = elbow crease side; angles turn around the axis pointing from the elbow to the end of the limb (right-hand rule).*
+
+### Casings : pas angulaire / Casings: angle step
+
+`casingAngleStep` — défaut / default : `90`
+
+![Casings : pas angulaire](schemas/casingAngleStep.svg)
+
+Angle entre deux casings voisins d'un anneau, en mode « pas ».
+
+*Angle between two neighbouring casings on a ring, in "pas" mode.*
+
+### Casings : un seul anneau / Casings: single ring
+
+`casingOneRing` — défaut / default : `1`
+
+![Casings : un seul anneau](schemas/casingOneRing.svg)
+
+Cochée (par défaut) : tous les casings sont sur un seul anneau, et un casing écarté par une zone à éviter est replacé sur ce même anneau. Décochée : plusieurs anneaux le long du bras (nombre d'anneaux, pas entre anneaux).
+
+*Checked (default): all casings are on a single ring, and a casing pushed away by a zone to avoid is placed again on that same ring. Unchecked: several rings along the arm (number of rings, ring pitch).*
+
+### Casings : nombre d'anneaux / Casings: number of rings
+
+`casingRings` — défaut / default : `1`
+
+![Casings : nombre d'anneaux](schemas/casingRings.svg)
+
+Nombre d'anneaux de casings le long du bras (« un seul anneau » décoché).
+
+*Number of casing rings along the arm ("single ring" unchecked).*
+
+### Casings : distance au pli du coude / Casings: distance from elbow crease
+
+`casingFirst` — défaut / default : `30`
+
+![Casings : distance au pli du coude](schemas/casingFirst.svg)
+
+Distance entre le pli du coude (point placé sur la peau) et le bord des casings le plus proche du coude, mesurée le long de l'axe du moignon, vers le bout.
+
+*Distance from the elbow crease (point placed on the skin) to the edge of the casings nearest the elbow, measured along the limb axis, towards the end.*
+
+### Casings : pas entre anneaux / Casings: ring pitch
+
+`casingRingPitch` — défaut / default : `30`
+
+![Casings : pas entre anneaux](schemas/casingRingPitch.svg)
+
+Distance entre deux anneaux voisins, le long de l'axe (« un seul anneau » décoché).
+
+*Distance between two neighbouring rings, along the axis ("single ring" unchecked).*
+
+### Casings : jeu plot / noyau / Casings: plug / core gap
+
+`casingGap` — défaut / default : `0.4`
+
+![Casings : jeu plot / noyau](schemas/casingGap.svg)
+
+Le plot de la coque descend vers la peau et s'arrête à cette distance du noyau, pour que les moules ne se touchent pas. Le silicone y laisse un film de cette épaisseur, à découper. Le liner exporté en CAO est, lui, percé de part en part.
+
+*The shell plug goes down towards the skin and stops this far from the core, so the molds never touch. The silicone leaves a film of this thickness there, to be cut. The exported CAD liner is cut right through.*
+
+### Casings : écart minimal / Casings: minimum gap
+
+`casingMinGap` — défaut / default : `5`
+
+![Casings : écart minimal](schemas/casingMinGap.svg)
+
+Écart minimal entre les contours de deux casings (mesuré dans le plan de la peau). 0 = ils peuvent presque se toucher.
+
+*Minimum gap between the outlines of two casings (measured in the skin plane). 0 = they may almost touch.*
+
+### Casings : angle minimal / Casings: minimum angle
+
+`casingMinAngle` — défaut / default : `0`
+
+![Casings : angle minimal](schemas/casingMinAngle.svg)
+
+Angle minimal entre deux casings d'un même anneau. 0 = pas de contrainte d'angle.
+
+*Minimum angle between two casings of the same ring. 0 = no angle constraint.*
+
+### Casings : agrandissement de l'esquisse / Casings: sketch growth
+
+`casingGrow` — défaut / default : `0`
+
+![Casings : agrandissement de l'esquisse](schemas/casingGrow.svg)
+
+Agrandit (ou réduit, si négatif) le contour de l'esquisse avant l'extrusion : jeu autour du casing.
+
+*Enlarges (or shrinks, if negative) the sketch outline before extrusion: clearance around the casing.*
 
 ## Congés / Fillets
 

@@ -125,11 +125,46 @@ def smootherstep_down(s):
     return 1.0 - s * s * s * (s * (6 * s - 15) + 10)
 
 
+def is_skip(z):
+    """Zone à éviter (casings EMG) : ne change pas l'épaisseur."""
+    return z.get("type") == "evitement"
+
+
+def zone_mask(V, G, z):
+    """Sommets de la zone (région choisie + contour) ; renvoie (in_zone, contour, tailles des régions)."""
+    idx = nearest_vertices(V, z["points"])
+    path = closed_path(G, idx)
+    barrier = np.zeros(len(V), bool)
+    barrier[path] = True
+    lab, sizes, barrier = regions(G, barrier)
+    sel = z.get("select", "haut")
+    if isinstance(sel, str):
+        cand = np.where(lab >= 0)[0]
+        k = cand[np.argmax(V[cand, 2])] if sel == "haut" else cand[np.argmin(V[cand, 2])]
+        chosen = {int(lab[k])}
+    else:
+        ids = nearest_vertices(V, sel)
+        chosen = {int(lab[i]) for i in np.atleast_1d(ids) if lab[i] >= 0}
+    return np.isin(lab, list(chosen)) | barrier, barrier, sizes
+
+
+def skip_mask(V, F, zones, G=None):
+    """Sommets situés dans une zone à éviter (union)."""
+    m = np.zeros(len(V), bool)
+    zs = [z for z in zones or [] if is_skip(z)]
+    if zs:
+        G = build_graph(V, F) if G is None else G
+        for z in zs:
+            m |= zone_mask(V, G, z)[0]
+    return m
+
+
 def thickness_field(V, F, base, zones, G=None, log=print):
     """Épaisseur par sommet.
 
     zones : liste de dict {points: [[x,y,z],...], thick: mm, falloff: mm|0 (auto),
-            select: "haut"|"bas"|[[x,y,z] point dans la région à épaissir], ...}
+            select: "haut"|"bas"|[[x,y,z] point dans la région à épaissir], type: "evitement" pour une
+            zone à éviter par les casings EMG (ignorée ici)}
     Renvoie (T, infos) ; infos[i] contient in_zone (bool par sommet) et dist (mm).
     """
     T = np.full(len(V), float(base))
@@ -138,20 +173,9 @@ def thickness_field(V, F, base, zones, G=None, log=print):
         return T, infos
     G = build_graph(V, F) if G is None else G
     for z in zones:
-        idx = nearest_vertices(V, z["points"])
-        path = closed_path(G, idx)
-        barrier = np.zeros(len(V), bool)
-        barrier[path] = True
-        lab, sizes, barrier = regions(G, barrier)
-        sel = z.get("select", "haut")
-        if isinstance(sel, str):
-            cand = np.where(lab >= 0)[0]
-            k = cand[np.argmax(V[cand, 2])] if sel == "haut" else cand[np.argmin(V[cand, 2])]
-            chosen = {int(lab[k])}
-        else:
-            ids = nearest_vertices(V, sel)
-            chosen = {int(lab[i]) for i in np.atleast_1d(ids) if lab[i] >= 0}
-        in_zone = np.isin(lab, list(chosen)) | barrier
+        if is_skip(z):
+            continue
+        in_zone, barrier, sizes = zone_mask(V, G, z)
         d = dist_from(G, barrier)
         target = float(z["thick"])
         fall = z.get("falloff") or auto_falloff(target, base)

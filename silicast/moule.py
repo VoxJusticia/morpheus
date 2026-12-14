@@ -46,6 +46,14 @@ DEFAULTS = dict(
     tubeID=6.1, tubeOD=8.5, tubeExt=15, tubeFree=15, tubeSupport=1,  # tube d'injection
     tubeSupportW=None,    # largeur du renfort ; None = Ø extérieur du tube
     airOn=0, airZ=None, airD=4,  # trous d'air (diamètre réglable)
+    # casings EMG (voir casing.py) : nombre par anneau, répartition « nombre » (sur 360°) ou « pas »
+    # (pas angulaire), angle du premier (0° = côté du pli du coude), anneaux le long du bras
+    casingN=6, casingSpread="nombre", casingAngle0=0, casingAngleStep=90,
+    casingOneRing=1,      # un seul anneau : tous les casings dessus (les réglages d'anneaux sont alors ignorés)
+    casingRings=1, casingFirst=30, casingRingPitch=30,
+    casingGap=0.4,        # jeu plot / noyau : film de silicone laissé sous chaque casing (à découper)
+    casingMinGap=5, casingMinAngle=0,   # écart minimal entre casings (mm) et angle minimal (°), 0 = libre
+    casingGrow=0,         # agrandissement de l'esquisse (mm, négatif = rétrécir)
 )
 
 
@@ -334,9 +342,11 @@ def ergot_joint_check(polyM, p, o):
 
 
 # =================================================================== construction
-def build_mold(V, F, p, T=None, tubes=(), pas=0.5, faces_organiques=40000, surfaces="nurbs", log=print):
+def build_mold(V, F, p, T=None, tubes=(), pas=0.5, faces_organiques=40000, surfaces="nurbs", log=print,
+               casings=None, casing_sketch=None):
     """V, F : peau fermée (repère de travail, Z vers le haut) ; T : épaisseur silicone
-    totale par sommet (None = liner) ; tubes : points d'injection (repère de travail).
+    totale par sommet (None = liner) ; tubes : points d'injection (repère de travail) ;
+    casings : casings EMG placés (casing.Placer, repère de travail), casing_sketch : leur esquisse.
     surfaces : "facettes" (surfaces organiques à facettes, congés par morphologie) ou "nurbs"
     (peau, cavité et coque en vraies B-splines, congés OpenCascade)."""
     t0 = time.time()
@@ -501,6 +511,35 @@ def build_mold(V, F, p, T=None, tubes=(), pas=0.5, faces_organiques=40000, surfa
         Vo_c, Fo_c, _ = clip_above(Vo, Fo, H - 0.01)   # coque brute : encombrement et silhouette
     cavTop = float(Vc[:, 2].max())
 
+    # ---- casings EMG : plots de la coque, arrêtés à casingGap du noyau ; trous dans le liner exporté
+    cav_mold, cas_holes, cas_stats = cav, [], None
+    if casings:
+        from . import casing as C
+        from scipy.spatial import cKDTree as _KD
+        log(f"Casings EMG : {len(casings)} plot(s) sur la coque…")
+        cm = []
+        for c in casings:
+            P0 = np.asarray(c["P"], float)
+            Pm = Fr.fwd(P0)[0]
+            cm.append(dict(P=Pm, **{q: Fr.fwd(P0 + np.asarray(c[q], float))[0] - Pm for q in ("n", "v", "w")}))
+        if surfaces == "nurbs":
+            Vk, Fk = N.dense_mesh(f_skin)          # peau du noyau réellement imprimée
+        else:
+            Vk, Fk = Vt, Ft
+        kdT = _KD(Vt)
+        plots, cas_holes, cinfo = C.mold_solids(cm, casing_sketch, Vk, Fk, lambda X: Tt[kdT.query(X)[1]],
+                                                float(p["casingGap"]), log=log)
+        cav_mold = O.cut(cav, plots, checked=True)
+        _check(cav_mold, "cavité avec plots des casings")
+        cav_mold = _single(cav_mold, "cavité avec plots des casings", warn)
+        for inf in cinfo:
+            if inf["jeu_mesure_mm"] < float(p["casingGap"]) - 0.01:
+                warn.append(f"casing {inf['casing']} : plot à {inf['jeu_mesure_mm']:.2f} mm du noyau seulement")
+            if "coupe_par_joint_mm" in inf:
+                warn.append(f"casing {inf['casing']} à cheval sur le plan de joint (part la plus petite "
+                            f"{inf['coupe_par_joint_mm']:.1f} mm) : le plot est partagé entre les deux demi-moules")
+        cas_stats = cinfo
+
     # ---- logement du support, poches d'ergots (démoulage), anneau (profil 2D exact)
     log("Logement du support, poches, anneau…")
     sec_face = O.poly_face(polyM)
@@ -662,9 +701,9 @@ def build_mold(V, F, p, T=None, tubes=(), pas=0.5, faces_organiques=40000, surfa
         np.savez(os.path.join(dbg, "organique.npz"), phi=fld["phi"], lo=fld["lo"], h=fld["h"], big=fld["big"],
                  lev_S=lev_S, zclip=H - 0.01, ring=shapely.to_wkb(ring_poly), ring_z1=ring_z1, Vq=Vq, Fq=Fq,
                  rin=rin, rout=rout, Vc=Vc, Fc=Fc, H=H)
-        for nm, sh in dict(cav=cav, opening=opening, Pq=Pq,
-                           tools_outer=O.compound([cav, opening] + pockets + bores + air),
-                           tools_P=O.compound([cav, opening] + pockets)).items():
+        for nm, sh in dict(cav=cav_mold, opening=opening, Pq=Pq,
+                           tools_outer=O.compound([cav_mold, opening] + pockets + bores + air),
+                           tools_P=O.compound([cav_mold, opening] + pockets)).items():
             O.save_brep(sh, os.path.join(dbg, nm + ".brep"))
     Vo2, Fo2 = organic_body(fld, lev_S + shell_shift, H - 0.01, ring_poly, ring_z1, Vq, Fq, rin, rout,
                             ring_z0=p["bottomT"] / 2, log=log)
@@ -680,8 +719,8 @@ def build_mold(V, F, p, T=None, tubes=(), pas=0.5, faces_organiques=40000, surfa
 
     # ---- assemblage, avec stratégies de repli (le résultat des booléens OpenCascade sur des faces à
     # facettes dépend parfois de coïncidences numériques)
-    tools_o = [cav, opening] + pockets + bores + air
-    tools_p = [cav, opening] + pockets
+    tools_o = [cav_mold, opening] + pockets + bores + air
+    tools_p = [cav_mold, opening] + pockets
 
     def strat_a(outer_):
         log("Coque : cavité, logement, poches, tube, air…")
@@ -728,11 +767,7 @@ def build_mold(V, F, p, T=None, tubes=(), pas=0.5, faces_organiques=40000, surfa
     A = _single(A, "demi-moule A", warn)
     B = _single(B, "demi-moule B", warn)
     log("Volume de silicone…")
-    # liner (pièce en silicone) = moignon épaissi (cavité) - moignon d'origine (noyau)
-    liner = O.cut(cav, [core_liner], checked=True)
-    _check(liner, "liner")
-    liner = _single(liner, "liner", warn)
-    silicone = O.volume(liner)
+    liner, silicone = _liner(cav, cav_mold, core_liner, cas_holes, warn)
 
     stats = dict(
         angle_joint_deg=Fr.angle, Umax=Umax, Y0=Y0, Y1=Y1, Ztop=Ztop,
@@ -742,7 +777,7 @@ def build_mold(V, F, p, T=None, tubes=(), pas=0.5, faces_organiques=40000, surfa
         epaisseur_silicone_ecart=dict(min=float(th_cav.min()), mediane=float(np.median(th_cav)),
                                       pct_ok=float(100 * (th_cav >= 0).mean())),
         coque_min_mm=float(th_shell.min()),
-        surfaces=surfaces, nurbs=nurbs_info or None,
+        surfaces=surfaces, nurbs=nurbs_info or None, casings=cas_stats,
         duree_s=round(time.time() - t0, 1),
     )
     return dict(core=core, halfA=A, halfB=B, cavity=cav, liner=liner, stats=stats, frame=Fr)
@@ -776,7 +811,7 @@ def _assemble_nurbs(v, log):
         body, ok, bad = O.fillet(body, sel, r_, log, f"congés {lab}")
         nfil[lab] = dict(ok=ok, refuses=bad, demandes=len(sel))
     log("Perçages : cavité, logement, poches, tube, air…")
-    mold = O.cut(body, [cav, v["opening"]] + v["pockets"] + v["bores"] + v["air"], checked=True)
+    mold = O.cut(body, [v["cav_mold"], v["opening"]] + v["pockets"] + v["bores"] + v["air"], checked=True)
     _check(mold, "assemblage")
     mold = _single(mold, "assemblage")
     log("Séparation des deux demi-moules…")
@@ -787,11 +822,7 @@ def _assemble_nurbs(v, log):
     A = _single(A, "demi-moule A", v["warn"])
     B = _single(B, "demi-moule B", v["warn"])
     log("Volume de silicone…")
-    # liner (pièce en silicone) = moignon épaissi (cavité) - moignon d'origine (noyau)
-    liner = O.cut(cav, [v["core_liner"]], checked=True)
-    _check(liner, "liner")
-    liner = _single(liner, "liner", v["warn"])
-    silicone = O.volume(liner)
+    liner, silicone = _liner(cav, v["cav_mold"], v["core_liner"], v["cas_holes"], v["warn"])
     th_cav = v["th_cav"]
     stats = dict(
         angle_joint_deg=v["Fr"].angle, Umax=v["Umax"], Y0=v["Y0"], Y1=v["Y1"], Ztop=v["Ztop"],
@@ -801,10 +832,24 @@ def _assemble_nurbs(v, log):
         epaisseur_silicone_ecart=dict(min=float(th_cav.min()), mediane=float(np.median(th_cav)),
                                       pct_ok=float(100 * (th_cav >= 0).mean())),
         coque_min_mm=float(v["th_shell_n"]), surfaces="nurbs-integral", nurbs=v["nurbs_info"],
-        anneau_ecart_bspline_mm=float(dev),
+        anneau_ecart_bspline_mm=float(dev), casings=v["cas_stats"],
         duree_s=round(time.time() - v["t0"], 1),
     )
     return dict(core=core, halfA=A, halfB=B, cavity=cav, liner=liner, stats=stats, frame=v["Fr"])
+
+
+def _liner(cav, cav_mold, core_liner, holes, warn):
+    """Liner exporté = cavité - noyau, percé à chaque casing. Volume de silicone coulé : cavité du
+    moule (avec ses plots) - noyau, films de silicone sous les plots compris."""
+    full = O.cut(cav, [core_liner], checked=True)
+    _check(full, "liner")
+    full = _single(full, "liner", warn)
+    silicone = O.volume(full) - (O.volume(cav) - O.volume(cav_mold))
+    if not holes:
+        return full, silicone
+    liner = O.cut(full, holes, checked=True)
+    _check(liner, "liner percé")
+    return _single(liner, "liner percé", warn), silicone
 
 
 def _single(sh, label, warn=None, min_vol=1.0):

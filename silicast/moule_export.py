@@ -10,12 +10,14 @@ import numpy as np
 from . import occtools as O
 from .io_occ import write_stl
 from .pipeline import load_skin, check_skin, orient_up
-from .zones import thickness_field
+from .zones import thickness_field, skip_mask
 from .moule import build_mold
 
 
 def run_mold(entree, sortie_dir, params, zones=None, tubes=(), pas=0.5, faces_organiques=40000, stl=True,
-             axe="Z", surfaces="nurbs", log=print):
+             axe="Z", surfaces="nurbs", casings=None, log=print):
+    """casings : None ou dict(esquisse=[[x, y], ...], coude=[x, y, z]) (repère de travail) : casings EMG
+    placés selon les paramètres casing* (voir casing.py)."""
     t0 = time.time()
     out = Path(sortie_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -24,9 +26,26 @@ def run_mold(entree, sortie_dir, params, zones=None, tubes=(), pas=0.5, faces_or
     check_skin(V, F)
     base = params.get("liner", 3)
     T, _ = thickness_field(V, F, base, zones or [], log=log)
+    placed, sketch, plan = None, None, None
+    if casings:
+        from . import casing as C
+        from .moule import DEFAULTS
+        if not casings.get("esquisse") or casings.get("coude") is None:
+            raise ValueError("Casings EMG : esquisse ou pli du coude manquant")
+        pc = {**DEFAULTS, **params}
+        log("Casings EMG : placement…")
+        pl = C.Placer(V, F, pc["zCut"], log=log)
+        plan = pl.plan(casings["esquisse"], casings["coude"], pc, skip_mask(V, F, zones or []))
+        if plan["erreur"]:
+            raise ValueError(f"Casings EMG : {plan['erreur']}")
+        log(f"  {plan['texte']}")
+        placed, sketch = plan["casings"], pl.sk
     res = build_mold(V, F, params, T=T, tubes=tubes, pas=pas, faces_organiques=faces_organiques,
-                     surfaces=surfaces, log=log)
+                     surfaces=surfaces, log=log, casings=placed, casing_sketch=sketch)
     st = res["stats"]
+    if plan:
+        st["casings_placement"] = dict(demandes=plan["demandes"], deplaces=plan["deplaces"],
+                                       positions=[C.placement_info(c) for c in placed])
     parts = {"moule_moignon": res["core"], "moule_final_A": res["halfA"], "moule_final_B": res["halfB"],
              "liner": res["liner"]}
     st["pieces"] = {}

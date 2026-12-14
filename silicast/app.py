@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import shapely
 from PySide6 import QtCore, QtGui, QtWidgets
 import pyvista as pv
 from pyvistaqt import QtInteractor
@@ -63,6 +64,20 @@ GROUPS = [
     ("air", "Air sous pression (un trou par demi-moule)", [
         ("airD", "Trous d'air : Ø (mm)", "f"),
     ]),
+    ("casings", "Casings EMG", [
+        ("casingN", "Nombre par anneau", "f"),
+        ("casingSpread", "Répartition autour du bras", ("c", ["nombre", "pas"])),
+        ("casingAngle0", "Angle du premier (°, 0 = côté pli du coude)", "f"),
+        ("casingAngleStep", "Pas angulaire (°, mode « pas »)", "f"),
+        ("casingOneRing", "Un seul anneau (tous les casings dessus)", "b"),
+        ("casingRings", "Nombre d'anneaux", "f"),
+        ("casingFirst", "Pli du coude → bord du casing (mm)", "f"),
+        ("casingRingPitch", "Pas entre anneaux (mm)", "f"),
+        ("casingGap", "Jeu plot / noyau : film de silicone (mm)", "f"),
+        ("casingMinGap", "Écart minimal entre casings (mm)", "f"),
+        ("casingMinAngle", "Angle minimal entre casings (°)", "f"),
+        ("casingGrow", "Esquisse : agrandissement (mm)", "f"),
+    ]),
     ("vis", "Vis d'assemblage", [
         ("boltD", "Ø des trous (mm)", "f"),
         ("boltMode", "Répartition", ("c", ["pas", "nombre"])),
@@ -92,17 +107,23 @@ GROUPS = [
 MILESTONES = [
     ("Lecture de", 0.02), ("Section de coupe", 0.10), ("Noyau", 0.12), ("Cavité et coque", 0.15),
     ("champ calculé", 0.25), ("Logement du support", 0.30), ("Silhouette", 0.33), ("Cadre, plaque", 0.35),
-    ("Coque + anneau", 0.40), ("arêtes externes arrondies", 0.50), ("distance prête", 0.60),
+    ("Casings EMG", 0.16), ("Coque + anneau", 0.40), ("arêtes externes arrondies", 0.50), ("distance prête", 0.60),
     ("raccordés", 0.66), ("Coque : cavité", 0.70), ("Cadre : cavité", 0.75), ("Assemblage", 0.78),
     ("Séparation", 0.86), ("Volume de silicone", 0.90), ("Export moule_moignon", 0.92),
     ("Export moule_final_A", 0.95), ("Export moule_final_B", 0.98), ("=== Moule ===", 1.0),
 ]
 
+# durée habituelle d'un moule complet (min) : sans casings 691 s mesurées le 14/12 (v1.4, après optimisation
+# mémoire, 3 zones, NURBS) ; avec casings EMG : 35 min mesurées par l'utilisateur
+DUREE_MIN = {False: 12, True: 35}
+
 # parties du moule activables : identifiant -> (cochée par défaut, indispensable pour générer)
-OPTIONS = {"support": (True, True), "injection": (True, False), "air": (False, False), "vis": (True, False),
+OPTIONS = {"support": (True, True), "injection": (True, False), "air": (False, False), "casings": (False, False),
+           "vis": (True, False),
            "cadre": (True, True), "conges": (True, False)}
 
-SIGNED = {"partOffset", "drainAngle"}     # seules valeurs pouvant être négatives
+SIGNED = {"partOffset", "drainAngle", "casingAngle0"}     # seules valeurs pouvant être négatives
+INTS = {"casingN", "casingRings", "boltN"}       # nombres entiers (champ sans décimales)
 
 PIECES = [("moule_moignon", "Noyau", "#d9c3a5"), ("moule_final_A", "Demi-moule A", "#9fb8d6"),
           ("moule_final_B", "Demi-moule B", "#b9d6a8"), ("liner", "Liner (silicone)", "#e8a0b4")]
@@ -122,6 +143,66 @@ def make_icon():
 
 def _poly(V, F):
     return pv.PolyData(np.asarray(V, float), np.hstack([np.full((len(F), 1), 3), F]).ravel())
+
+
+class FlowLayout(QtWidgets.QLayout):
+    """Disposition en lignes qui passent à la ligne suivante quand la place manque."""
+
+    def __init__(self, parent=None, hspace=10, vspace=4):
+        super().__init__(parent)
+        self.items = []
+        self.hs, self.vs = hspace, vspace
+        self.setContentsMargins(4, 2, 4, 2)
+
+    def addItem(self, item):
+        self.items.append(item)
+
+    def count(self):
+        return len(self.items)
+
+    def itemAt(self, i):
+        return self.items[i] if 0 <= i < len(self.items) else None
+
+    def takeAt(self, i):
+        return self.items.pop(i) if 0 <= i < len(self.items) else None
+
+    def expandingDirections(self):
+        return QtCore.Qt.Orientations(0)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, w):
+        return self._place(QtCore.QRect(0, 0, w, 0), True)
+
+    def setGeometry(self, r):
+        super().setGeometry(r)
+        self._place(r, False)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        s = QtCore.QSize()
+        for it in self.items:
+            s = s.expandedTo(it.minimumSize())
+        m = self.contentsMargins()
+        return s + QtCore.QSize(m.left() + m.right(), m.top() + m.bottom())
+
+    def _place(self, r, test):
+        m = self.contentsMargins()
+        x0, y = r.x() + m.left(), r.y() + m.top()
+        x, line_h = x0, 0
+        right = r.right() - m.right()
+        for it in self.items:
+            sz = it.sizeHint()
+            if x + sz.width() > right and line_h > 0:
+                x, y, line_h = x0, y + line_h + self.vs, 0
+            if not test:
+                it.setGeometry(QtCore.QRect(QtCore.QPoint(x, y), sz))
+            x += sz.width() + self.hs
+            line_h = max(line_h, sz.height())
+        return y + line_h - r.y() + m.bottom()
 
 
 class Section(QtWidgets.QFrame):
@@ -160,6 +241,8 @@ class Section(QtWidgets.QFrame):
         self.content = QtWidgets.QWidget()
         self.form = QtWidgets.QFormLayout(self.content)
         self.form.setContentsMargins(4, 0, 2, 2)
+        # libellé trop long : au-dessus de son champ (le panneau ne s'élargit pas, pas de défilement horizontal)
+        self.form.setRowWrapPolicy(QtWidgets.QFormLayout.WrapLongRows)
         v.addWidget(self.content)
         if self.check is not None:
             self.check.toggled.connect(self.content.setEnabled)
@@ -196,8 +279,11 @@ class LoadWorker(QtCore.QObject):
 
 
 class MainWindow(QtWidgets.QMainWindow):
+    casings_ready = QtCore.Signal(object)
+
     def __init__(self):
         super().__init__()
+        self.casings_ready.connect(self._casings_done)
         from . import __version__
         self.setWindowTitle(f"Silicast — v{__version__}")
         self.resize(1500, 950)
@@ -212,7 +298,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.cur_path = None
         self.cur_lab = None
         self.tube = None         # point d'injection (repère de travail)
-        self.mode = None         # None | "zone" | "region" | "tube"
+        self.cas = None          # casing EMG : dict(step, normale, profondeur, face, esquisse)
+        self.coude = None        # pli du coude (repère de travail)
+        self.cas_plan = None     # placement calculé (aperçu)
+        self._placer = None      # (hauteur de coupe, casing.Placer) : axe du moignon en cache
+        self._cas_dlg = None
+        self.zone_kind = "epaisseur"     # zone en cours de tracé : « epaisseur » ou « evitement »
+        self.mode = None         # None | "zone" | "region" | "tube" | "coude"
         self.info = None
         self.proc = None
         self.t_start = 0.0
@@ -220,6 +312,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._build_ui()
         self._preview_timer = QtCore.QTimer(self, singleShot=True, interval=250, timeout=self.update_preview)
         self._thick_timer = QtCore.QTimer(self, singleShot=True, interval=400, timeout=self.recompute_thickness)
+        self._cas_timer = QtCore.QTimer(self, singleShot=True, interval=350, timeout=self.update_casings)
 
     # ------------------------------------------------------------------ interface
     def _build_ui(self):
@@ -230,6 +323,7 @@ class MainWindow(QtWidgets.QMainWindow):
         lv = QtWidgets.QVBoxLayout(left)
         lv.setContentsMargins(6, 6, 6, 6)
         scroll = QtWidgets.QScrollArea(widgetResizable=True)
+        scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
         inner = QtWidgets.QWidget()
         self.form = QtWidgets.QVBoxLayout(inner)
         scroll.setWidget(inner)
@@ -239,13 +333,13 @@ class MainWindow(QtWidgets.QMainWindow):
         right = QtWidgets.QWidget()
         rv = QtWidgets.QVBoxLayout(right)
         rv.setContentsMargins(0, 0, 0, 0)
-        bar = QtWidgets.QHBoxLayout()
+        bar = FlowLayout()        # cases sur plusieurs lignes si la vue 3D est étroite
         self.layer_boxes = {}
         for key, lab in [("peau", "Peau"), ("coupe", "Plan de coupe"), ("joint", "Plan de joint"),
                          ("carte", "Carte des épaisseurs")] + [(k, l) for k, l, _ in PIECES]:
             cb = QtWidgets.QCheckBox(lab)
-            # « Plan de coupe » (plan, support et ergots en aperçu) caché au départ : seule la pièce est affichée
-            cb.setChecked(key not in ("carte", "liner", "coupe"))
+            # « Plan de coupe » (plan, contour, support et ergots en aperçu) affiché au départ
+            cb.setChecked(key not in ("carte", "liner"))
             cb.toggled.connect(self.refresh_skin if key == "carte" else self.refresh_layers)
             bar.addWidget(cb)
             self.layer_boxes[key] = cb
@@ -256,7 +350,6 @@ class MainWindow(QtWidgets.QMainWindow):
         self.explode = QtWidgets.QCheckBox("Écarter")
         self.explode.toggled.connect(self.show_results)
         bar.addWidget(self.explode)
-        bar.addStretch(1)
         rv.addLayout(bar)
         self.plotter = QtInteractor(right)
         self.plotter.set_background("#f4f5f7")
@@ -336,7 +429,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.btn_zone.clicked.connect(self.start_zone)
         self.btn_close = QtWidgets.QPushButton("Fermer le tracé")
         self.btn_close.clicked.connect(self.close_zone)
-        self.btn_close.setEnabled(False)
+        self._close_enabled(False)
         self.btn_undo = QtWidgets.QPushButton("Annuler le point")
         self.btn_undo.clicked.connect(self.undo_point)
         for w in (self.btn_zone, self.btn_close, self.btn_undo):
@@ -368,6 +461,44 @@ class MainWindow(QtWidgets.QMainWindow):
                 f.addRow(row)
                 self.tube_info = QtWidgets.QLabel("aucun")
                 f.addRow("Point d'injection", self.tube_info)
+            if gid == "casings":
+                row = QtWidgets.QHBoxLayout()
+                b = QtWidgets.QPushButton("Esquisse du casing…")
+                b.setToolTip("Ouvre le STEP du casing dans une autre fenêtre : face de contact et esquisse")
+                b.clicked.connect(self.open_casing)
+                row.addWidget(b)
+                row.addStretch(1)
+                f.addRow(row)
+                self.cas_info = QtWidgets.QLabel("aucune esquisse")
+                self.cas_info.setWordWrap(True)        # nom de fichier long : retour à la ligne
+                f.addRow(self.cas_info)
+                row = QtWidgets.QHBoxLayout()
+                b = QtWidgets.QPushButton("Placer le pli du coude")
+                b.clicked.connect(self.start_coude)
+                row.addWidget(b)
+                b = QtWidgets.QPushButton("+ Zone à éviter")
+                b.setToolTip("Contour fermé sur la peau (comme une zone d'épaisseur) : aucun casing dedans")
+                b.clicked.connect(lambda: self.start_zone("evitement"))
+                row.addWidget(b)
+                f.addRow(row)
+                # mêmes actions que dans « Silicone », à portée de main pour la zone à éviter
+                row = QtWidgets.QHBoxLayout()
+                self.cas_close = QtWidgets.QPushButton("Fermer le tracé")
+                self.cas_close.clicked.connect(self.close_zone)
+                self.cas_close.setEnabled(False)
+                row.addWidget(self.cas_close)
+                b = QtWidgets.QPushButton("Annuler le point")
+                b.clicked.connect(self.undo_point)
+                row.addWidget(b)
+                f.addRow(row)
+                row = QtWidgets.QHBoxLayout()
+                self.coude_info = QtWidgets.QLabel("aucun")
+                row.addWidget(self.coude_info, 1)
+                b = QtWidgets.QPushButton("Retirer")
+                b.setToolTip("Retirer le pli du coude")
+                b.clicked.connect(self.clear_coude)
+                row.addWidget(b)
+                f.addRow("Pli du coude", row)
             for key, lab, typ in items:
                 w = self._field(key, typ)
                 self.fields[key] = w
@@ -375,6 +506,10 @@ class MainWindow(QtWidgets.QMainWindow):
                     f.addRow(self._with_help(w, key))
                 else:
                     f.addRow(lab, self._with_help(w, key))
+            if gid == "casings":
+                self.cas_msg = QtWidgets.QLabel("")
+                self.cas_msg.setWordWrap(True)
+                f.addRow(self.cas_msg)
             if gid == "air":
                 self.air_auto = QtWidgets.QCheckBox("hauteur auto (milieu de la cavité)")
                 self.air_auto.setChecked(True)
@@ -384,6 +519,11 @@ class MainWindow(QtWidgets.QMainWindow):
                 f.addRow("Hauteur depuis le bas du moule (mm)", self._with_help(self.air_z, "airZ"))
                 f.addRow(self.air_auto)
 
+        self.sections["casings"].check.toggled.connect(self.schedule_casings)
+        one = self.fields["casingOneRing"]
+        for k in ("casingRings", "casingRingPitch"):
+            one.toggled.connect(lambda on, w=self.fields[k]: w.setEnabled(not on))
+            self.fields[k].setEnabled(not one.isChecked())
         g, f = self._group("Calcul")
         self.pas = QtWidgets.QDoubleSpinBox(decimals=2, minimum=0.2, maximum=2.0, singleStep=0.1, value=0.5)
         f.addRow("Pas de grille (mm)", self._with_help(self.pas, "pas"))
@@ -533,6 +673,13 @@ class MainWindow(QtWidgets.QMainWindow):
                 manque.append(f"cocher « {self.sections[gid].title} » (indispensable)")
         if self._on("injection") and self.tube is None:
             manque.append("placer le point d'injection (ou décocher « Injection »)")
+        if self._on("casings") and self.V is not None:
+            if not self.cas or not self.cas.get("esquisse"):
+                manque.append("faire l'esquisse du casing (ou décocher « Casings EMG »)")
+            if self.coude is None:
+                manque.append("placer le pli du coude")
+            elif self.cas_plan is not None and self.cas_plan.get("erreur"):
+                manque.append("corriger le placement des casings")
         busy = self.proc is not None
         self.btn_run.setEnabled(not manque and not busy)
         txt = "" if busy or not manque else "Pour générer : " + " ; ".join(manque) + "."
@@ -558,10 +705,17 @@ class MainWindow(QtWidgets.QMainWindow):
             w = QtWidgets.QComboBox()
             w.addItems(typ[1])
             w.setCurrentText(str(v))
+        elif key in INTS:
+            w = QtWidgets.QSpinBox(minimum=0, maximum=1000)
+            w.setValue(int(round(v or 0)))
         else:
             w = self._num(0 if v is None else v, signed=key in SIGNED)
         if key in ("partOffset",):
             w.valueChanged.connect(self.schedule_preview)
+        if key.startswith("casing"):
+            sig = (w.currentTextChanged if isinstance(w, QtWidgets.QComboBox) else
+                   w.toggled if isinstance(w, QtWidgets.QCheckBox) else w.valueChanged)
+            sig.connect(self.schedule_casings)
         if key in ("baseH", "ergAngles", "ergW", "ergDepth", "ergH", "ergZ", "ergClear", "baseClear"):
             (w.textChanged if isinstance(w, QtWidgets.QLineEdit) else w.valueChanged).connect(self.schedule_preview)
         return w
@@ -574,6 +728,8 @@ class MainWindow(QtWidgets.QMainWindow):
             return w.text()
         if isinstance(w, QtWidgets.QComboBox):
             return w.currentText()
+        if isinstance(w, QtWidgets.QSpinBox):
+            return int(w.value())
         return float(w.value())
 
     def _set(self, key, v):
@@ -586,6 +742,8 @@ class MainWindow(QtWidgets.QMainWindow):
             w.setText(str(v))
         elif isinstance(w, QtWidgets.QComboBox):
             w.setCurrentText(str(v))
+        elif isinstance(w, QtWidgets.QSpinBox):
+            w.setValue(int(round(v or 0)))
         else:
             w.setValue(0 if v is None else float(v))
 
@@ -651,6 +809,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.zcut.blockSignals(False)
         self._zcut_to_slider()
         self.zones, self.zone_paths, self.tube, self.cur_pts, self.cur_path = [], [], None, [], None
+        self.coude, self.cas_plan, self._placer = None, None, None
+        self.coude_info.setText("aucun")
+        self.cas_msg.setText("")
         self._set_mode(None)
         self._rebuild_zone_list()
         self.tube_info.setText("aucun")
@@ -759,6 +920,7 @@ class MainWindow(QtWidgets.QMainWindow):
             pass
         self.cut_info.setText(txt)
         self.refresh_layers()
+        self.schedule_casings()
 
     # ------------------------------------------------------------------ zones
     def schedule_thickness(self, *_):
@@ -823,7 +985,8 @@ class MainWindow(QtWidgets.QMainWindow):
         sel = self.zone_list.currentRow()
         for k, path in enumerate(self.zone_paths):
             on = k == sel
-            self.plotter.add_lines(self._outline(path), color="#ff2d2d" if on else "#ffffff",
+            skip = k < len(self.zones) and Z.is_skip(self.zones[k])
+            self.plotter.add_lines(self._outline(path), color="#ff2d2d" if on else ("#ff9f1a" if skip else "#ffffff"),
                                    width=6 if on else 3, name=f"zone_{k}")
         if self.cur_pts:
             self.plotter.add_points(np.array(self.cur_pts), name="pts", color="#ff2d2d", point_size=14,
@@ -832,6 +995,9 @@ class MainWindow(QtWidgets.QMainWindow):
             self.plotter.add_lines(self._outline(self.cur_path), color="#ff8c00", width=5, name="trace")
         if self.tube is not None:
             self.plotter.add_mesh(pv.Sphere(radius=2.5, center=self.tube), name="tube", color="#8e44ad")
+        self.plotter.remove_actor("coude")
+        if self.coude is not None:
+            self.plotter.add_mesh(pv.Sphere(radius=2.5, center=self.coude), name="coude", color="#16a085")
         self.plotter.render()
 
     def _set_mode(self, mode, hint=""):
@@ -841,20 +1007,22 @@ class MainWindow(QtWidgets.QMainWindow):
         if hint:
             self.say(hint)
 
-    def start_zone(self):
+    def start_zone(self, kind="epaisseur"):
         if self.V is None:
             return
+        self.zone_kind = kind if kind == "evitement" else "epaisseur"
         self.zone_list.setCurrentRow(-1)
         self.cur_pts, self.cur_path, self.cur_lab = [], None, None
-        self.btn_close.setEnabled(True)
-        self._set_mode("zone", "Nouvelle zone : clic gauche (sans glisser) sur la peau pour poser les points "
+        self._close_enabled(True)
+        quoi = "Zone à éviter (casings)" if self.zone_kind == "evitement" else "Nouvelle zone"
+        self._set_mode("zone", f"{quoi} : clic gauche (sans glisser) sur la peau pour poser les points "
                                "du contour, puis « Fermer le tracé ».")
         self._draw_marks()
 
     def undo_point(self):
         if self.mode == "region":
             self.cur_path, self.cur_lab = None, None
-            self.btn_close.setEnabled(True)
+            self._close_enabled(True)
             self._set_mode("zone", "Contour rouvert : ajouter ou retirer des points, puis « Fermer le tracé ».")
             self.refresh_skin()
             return
@@ -878,12 +1046,15 @@ class MainWindow(QtWidgets.QMainWindow):
         bar[path] = True
         lab, sizes, bar = Z.regions(self.G, bar)
         self.cur_path, self.cur_lab = path, lab
-        self.btn_close.setEnabled(False)
+        self._close_enabled(False)
+        quoi = "à éviter par les casings" if self.zone_kind == "evitement" else "à épaissir"
         self._set_mode("region", "Contour fermé : les régions séparées par le contour sont colorées. "
-                                 "Clic gauche dans la région à épaissir.")
+                                 f"Clic gauche dans la région {quoi}.")
         self.refresh_skin()
 
     def _zone_label(self, k, z):
+        if Z.is_skip(z):
+            return f"Zone {k + 1} : à éviter (casings) — {len(z['points'])} points"
         return f"Zone {k + 1} : {z['thick']:.1f} mm — {len(z['points'])} points"
 
     def _rebuild_zone_list(self, select=-1):
@@ -896,7 +1067,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.zone_list.blockSignals(False)
 
     def _zone_selected(self, row):
-        if 0 <= row < len(self.zones):
+        if 0 <= row < len(self.zones) and Z.is_skip(self.zones[row]):
+            self.say(f"Zone {row + 1} sélectionnée (contour rouge) : zone à éviter par les casings.")
+        elif 0 <= row < len(self.zones):
             self.zone_thick.blockSignals(True)
             self.zone_thick.setValue(self.zones[row]["thick"])
             self.zone_thick.blockSignals(False)
@@ -905,7 +1078,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _zone_thick_changed(self, v):
         row = self.zone_list.currentRow()
-        if 0 <= row < len(self.zones):
+        if 0 <= row < len(self.zones) and not Z.is_skip(self.zones[row]):
             self.zones[row]["thick"] = float(v)
             self.zone_list.item(row).setText(self._zone_label(row, self.zones[row]))
             self.schedule_thickness()
@@ -917,6 +1090,7 @@ class MainWindow(QtWidgets.QMainWindow):
             del self.zone_paths[r]
             self._rebuild_zone_list()
             self.recompute_thickness()
+            self.schedule_casings()
 
     def _paths_from_zones(self):
         self.zone_paths = []
@@ -925,6 +1099,127 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.zone_paths.append(Z.closed_path(self.G, Z.nearest_vertices(self.V, z["points"])))
             except ValueError:
                 self.zone_paths.append(np.zeros(0, int))
+
+    # ------------------------------------------------------------------ casings EMG
+    def open_casing(self):
+        from .casing_ui import CasingDialog
+        if self._cas_dlg is None:
+            self._cas_dlg = CasingDialog(self, self.cas)
+            self._cas_dlg.applied.connect(self._casing_applied)
+        self._cas_dlg.show()
+        self._cas_dlg.raise_()
+        self._cas_dlg.activateWindow()
+
+    def _casing_applied(self, st):
+        self.cas = st
+        self._casing_label()
+        if not self._on("casings"):
+            self.sections["casings"].set_enabled(True)
+        self.say("Esquisse du casing enregistrée.")
+        self.schedule_casings()
+
+    def _casing_label(self):
+        if not self.cas or not self.cas.get("esquisse"):
+            self.cas_info.setText("aucune esquisse")
+            return
+        from . import casing as CA
+        L, W = CA.size(self.cas["esquisse"])
+        nom = Path(self.cas["step"]).name if self.cas.get("step") else "esquisse"
+        self.cas_info.setText(f"{nom} : {L:.1f} × {W:.1f} mm")
+
+    def _close_enabled(self, on):
+        self.btn_close.setEnabled(on)
+        if hasattr(self, "cas_close"):
+            self.cas_close.setEnabled(on)
+
+    def clear_coude(self):
+        self.coude = None
+        self.coude_info.setText("aucun")
+        if self.mode == "coude":
+            self._set_mode(None)
+        self._draw_marks()
+        self.schedule_casings()
+
+    def start_coude(self):
+        if self.V is None:
+            return
+        self._set_mode("coude", "Pli du coude : clic gauche (sans glisser) sur la peau, au milieu du pli. "
+                                "Il donne aussi l'angle 0° des casings.")
+
+    def schedule_casings(self, *_):
+        self._cas_timer.start()
+
+    def update_casings(self):
+        """Aperçu du placement : empreintes vertes sur la peau, message sous les réglages."""
+        for n in ("casings", "casings_bord"):
+            self.plotter.remove_actor(n)
+        self.cas_plan = None
+        if self.V is None or not self._on("casings"):
+            self.cas_msg.setText("")
+            self.update_run_state()
+            self.plotter.render()
+            return
+        if not self.cas or not self.cas.get("esquisse") or self.coude is None or self.info is None:
+            self.cas_msg.setText("Il faut l'esquisse du casing et le pli du coude pour voir le placement.")
+            self.update_run_state()
+            return
+        # calcul dans un fil à part (quelques secondes pour de longs casings) : la fenêtre reste fluide ;
+        # un changement pendant le calcul relance un calcul à la fin
+        if getattr(self, "_cas_busy", False):
+            self._cas_again = True
+            return
+        import threading
+        from . import casing as CA
+        zc = self.zcut.value()
+        args = (zc, [list(map(float, q)) for q in self.cas["esquisse"]], list(self.coude),
+                {k: self._get(k) for _, _, it in GROUPS for k, _, _ in it if k.startswith("casing")},
+                [dict(z) for z in self.zones])
+        self._cas_busy, self._cas_again = True, False
+        self.cas_msg.setText("Placement des casings en cours…")
+
+        def work():
+            try:
+                if self._placer is None or self._placer[0] != zc:
+                    self._placer = (zc, CA.Placer(self.V, self.F, zc, vn=self.vn))
+                pl = self._placer[1]
+                skip = Z.skip_mask(self.V, self.F, args[4], self.G)
+                res = pl.plan(args[1], args[2], args[3], skip)
+                res["_sk"] = pl.sk
+            except Exception as e:      # noqa: BLE001
+                res = dict(casings=[], erreur=str(e))
+            self.casings_ready.emit(res)        # signal : traité dans le fil de la fenêtre
+        threading.Thread(target=work, daemon=True).start()
+
+    def _casings_done(self, res):
+        from . import casing as CA
+        self._cas_busy = False
+        if self._cas_again or not self._on("casings"):
+            self._cas_again = False
+            self.update_casings()
+            return
+        for n in ("casings", "casings_bord"):
+            self.plotter.remove_actor(n)
+        self.cas_plan = pls = res
+        if pls.get("casings"):
+            tri = shapely.constrained_delaunay_triangles(CA.Polygon(pls["_sk"]))
+            T2 = np.array([np.array(t.exterior.coords)[:3] for t in shapely.get_parts(tri)])
+            blocks, lines = [], []
+            for c in pls["casings"]:
+                P = c["P"] + (c["hmax"] + 0.6) * c["n"]     # au niveau du fond plat du plot
+                pts = P + T2[..., :1] * c["w"] + T2[..., 1:] * c["v"]
+                m = pv.PolyData(pts.reshape(-1, 3), np.hstack([np.full((len(T2), 1), 3),
+                                                               np.arange(3 * len(T2)).reshape(-1, 3)]).ravel())
+                blocks.append(m)
+                B = c["B"] + (c["hmax"] + 0.7) * c["n"]
+                lines.append(np.repeat(np.vstack([B, B[:1]]), 2, axis=0)[1:-1])
+            self.plotter.add_mesh(pv.merge(blocks), name="casings", color="#27ae60", opacity=0.85)
+            self.plotter.add_lines(np.vstack(lines), color="#145a32", width=2, name="casings_bord")
+        if pls.get("erreur"):
+            self.cas_msg.setText(f"<span style='color:#c0392b'><b>Casings :</b> {pls['erreur']}</span>")
+        else:
+            self.cas_msg.setText(pls.get("texte", ""))
+        self.refresh_layers()
+        self.update_run_state()
 
     # ------------------------------------------------------------------ injection
     def start_tube(self):
@@ -966,17 +1261,32 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.say("Clic sur le contour lui-même : cliquer franchement d'un côté.")
                 return
             z = {"points": self.cur_pts, "thick": self.zone_thick.value(), "falloff": 0, "select": [q]}
+            if self.zone_kind == "evitement":
+                z["type"] = "evitement"
             self.zones.append(z)
             self.zone_paths.append(self.cur_path)
             self.cur_pts, self.cur_path, self.cur_lab = [], None, None
             self._set_mode(None)
-            self._rebuild_zone_list(len(self.zones) - 1)
+            # nouvelle zone non sélectionnée : « Épaisseur de la zone » prépare la suivante et ne modifie
+            # plus celle-ci (pour la modifier : la sélectionner dans la liste)
+            self._rebuild_zone_list(-1)
+            if Z.is_skip(z):
+                self.say(f"Zone {len(self.zones)} ajoutée : à éviter par les casings.")
+                self.refresh_skin()
+                self.schedule_casings()
+                return
             self.say(f"Zone {len(self.zones)} ajoutée ({z['thick']:.1f} mm).")
             self.layer_boxes["carte"].blockSignals(True)
             self.layer_boxes["carte"].setChecked(True)
             self.layer_boxes["carte"].blockSignals(False)
             self.recompute_thickness()
             return
+        elif self.mode == "coude":
+            self.coude = q
+            self.coude_info.setText("({:.1f}, {:.1f}, {:.1f})".format(*q))
+            self._set_mode(None)
+            self.say("Pli du coude placé.")
+            self.schedule_casings()
         elif self.mode == "tube":
             self.tube = q
             self.tube_info.setText("({:.1f}, {:.1f}, {:.1f})".format(*q))
@@ -991,7 +1301,8 @@ class MainWindow(QtWidgets.QMainWindow):
         acts = self.plotter.renderer.actors
         for name, key in [("peau", "peau"), ("pts", "peau"), ("trace", "peau"), ("tube", "peau"),
                           ("cut_plane", "coupe"), ("cut_line", "coupe"), ("support", "coupe"), ("ergots", "coupe"),
-                          ("ergots_conflit", "coupe"), ("joint_plane", "joint")]                 + [(a, "peau") for a in acts if str(a).startswith("zone_")] + [(k, k) for k, _, _ in PIECES]:
+                          ("ergots_conflit", "coupe"), ("joint_plane", "joint"), ("casings", "peau"),
+                          ("casings_bord", "peau"), ("coude", "peau")]                 + [(a, "peau") for a in acts if str(a).startswith("zone_")] + [(k, k) for k, _, _ in PIECES]:
             if name in acts:
                 acts[name].SetVisibility(vis.get(key, True))
         self.plotter.render()
@@ -1008,7 +1319,7 @@ class MainWindow(QtWidgets.QMainWindow):
             QtWidgets.QMessageBox.information(
                 self, "Envoyer les pièces",
                 "Aucune appli compatible n'est enregistrée sur cet ordinateur.\n\n"
-                "Lancez une fois l'appli de destination (par exemple Atlas) : elle s'enregistre au démarrage "
+                "Lancez une fois l'appli de destination (par exemple Atlas-Fab) : elle s'enregistre au démarrage "
                 "et apparaîtra ensuite ici, où qu'elle soit installée.")
             return
         m = self._send_menu
@@ -1043,6 +1354,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return dict(entree=self.path, axe=self.axis.currentText(), params=params, zones=self.zones,
                     parties={gid: self._on(gid) for gid in OPTIONS},
                     tubes=[self.tube] if self.tube is not None else [], pas=self.pas.value(),
+                    casings=dict(self.cas or {}, coude=self.coude) if (self.cas or self.coude) else None,
                     faces_organiques=self.nfaces.value(), surfaces=self.surfaces.currentText(),
                     sortie=self.out_dir.text())
 
@@ -1081,6 +1393,11 @@ class MainWindow(QtWidgets.QMainWindow):
             self.zones = cfg.get("zones", [])
             self._paths_from_zones()
             self._rebuild_zone_list()
+            cs = cfg.get("casings") or {}
+            self.coude = cs.get("coude")
+            self.cas = {k: v for k, v in cs.items() if k != "coude"} or None
+            self.coude_info.setText("aucun" if self.coude is None else "({:.1f}, {:.1f}, {:.1f})".format(*self.coude))
+            self._casing_label()
             t = cfg.get("tubes") or []
             self.tube = t[0] if t else None
             self.tube_info.setText("aucun" if self.tube is None else "({:.1f}, {:.1f}, {:.1f})".format(*self.tube))
@@ -1122,6 +1439,8 @@ class MainWindow(QtWidgets.QMainWindow):
             prm.update(boltMode="nombre", boltN=0, pinOn=0)
         if not self._on("conges"):
             prm.update(filletIn=0, filletOut=0)
+        if not self._on("casings"):
+            cfg["casings"] = None
         out = Path(cfg["sortie"])
         out.mkdir(parents=True, exist_ok=True)
         cfg_path = out / "projet.json"
@@ -1147,11 +1466,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.btn_cancel.setEnabled(True)
         self._tick = QtCore.QTimer(self, interval=1000, timeout=self._update_clock)
         self._tick.start()
-        self.say("Génération en cours (plusieurs minutes)…")
+        self._duree = DUREE_MIN[bool(cfg.get("casings"))]
+        self.say(f"Génération en cours : environ {self._duree} min"
+                 + (" (casings EMG cochés)" if cfg.get("casings") else "") + "…")
 
     def _update_clock(self):
         s = int(time.time() - self.t_start)
-        self.progress.setFormat(f"%p %  —  {s // 60} min {s % 60:02d} s")
+        self.progress.setFormat(f"%p %  —  {s // 60} min {s % 60:02d} s / environ {self._duree} min")
 
     def _read_proc(self):
         txt = bytes(self.proc.readAllStandardOutput()).decode("utf-8", "replace")
@@ -1191,6 +1512,10 @@ class MainWindow(QtWidgets.QMainWindow):
                  f"Coque au plus mince : {rep['coque_min_mm']:.2f} mm"]
         for k, v in rep["pieces"].items():
             lines.append(f"{k} : {v['volume_cm3']:.1f} cm³, {'valide' if v['valide_occ'] else 'INVALIDE'}")
+        if rep.get("casings"):
+            cs = rep["casings"]
+            lines.append(f"Casings EMG : {len(cs)} plot(s), film de silicone sous les plots "
+                         f"{min(c['jeu_mesure_mm'] for c in cs):.2f} à {max(c['film_max_mm'] for c in cs):.2f} mm")
         for w in rep.get("avertissements", []):
             lines.append(f"<span style='color:#b03a2e'>{w}</span>")
         self.summary.setText("<br>".join(lines))

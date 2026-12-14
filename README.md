@@ -34,7 +34,21 @@ C'est un outil qui me manquait pour mon propre travail. Je le partage tel quel, 
 
 ## Installation (Windows)
 
-Python 3.12 ou plus récent.
+Python 3.12 ou plus récent ([python.org](https://www.python.org/downloads/)).
+
+### Avec pipx (le plus simple)
+
+```
+python -m pip install --user pipx
+python -m pipx ensurepath
+pipx install silicast
+```
+
+Fermer et rouvrir le terminal, puis lancer l'interface avec `silicast` (ou `silicast-app`, sans fenêtre de
+console). Mise à jour : `pipx upgrade silicast`. Les moules sont enregistrés par défaut dans
+`Documents\Silicast\sortie`. Accélération par carte graphique : `pipx install "silicast[gpu]"`.
+
+### Depuis les sources
 
 ```
 python -m venv .venv
@@ -94,10 +108,14 @@ Le raccourci peut ensuite être épinglé à la barre des tâches (clic droit > 
   coupe), plan de joint, carte des épaisseurs.
 - « Générer » : le calcul tourne dans un processus séparé, avec avancement, journal et bouton
   « Annuler ». À la fin : résumé et affichage des pièces.
+- Casings EMG (option) : le STEP du casing s'ouvre dans une autre fenêtre ; on choisit sa face de
+  contact (vue ou clic), l'esquisse générée est modifiable. Les casings sont répartis en anneaux autour du
+  bras à partir du pli du coude, hors des zones à éviter. La coque reçoit un plot par casing, arrêté à
+  0,4 mm du noyau (film de silicone à découper) ; le liner exporté est percé.
 - Les réglages, zones et point d'injection s'enregistrent dans un projet `.json`.
 
 Un moule complet prend environ 8 à 15 minutes selon le scan et la machine (la partie CAO, la plus
-longue, n'utilise qu'un cœur du processeur).
+longue, n'utilise qu'un cœur du processeur) ; avec des casings EMG, compter environ 35 minutes.
 
 ## Ligne de commande
 
@@ -203,7 +221,21 @@ The interface, the messages and the code comments are in French.
 
 ### Installation (Windows)
 
-Python 3.12 or newer.
+Python 3.12 or newer ([python.org](https://www.python.org/downloads/)).
+
+Simplest, with pipx:
+
+```
+python -m pip install --user pipx
+python -m pipx ensurepath
+pipx install silicast
+```
+
+Close and reopen the terminal, then start the interface with `silicast` (or `silicast-app`, without a console
+window). Update: `pipx upgrade silicast`. Molds are saved by default in `Documents\Silicast\sortie`.
+NVIDIA graphics acceleration: `pipx install "silicast[gpu]"`.
+
+From the sources:
 
 ```
 python -m venv .venv
@@ -230,12 +262,16 @@ Every function of the app (what it does, what is accepted or rejected, error mes
   point), choose the action, then left click **without dragging** on the skin.
 - Zones: outline points are joined to their nearest neighbours on the skin, whatever the click order. After
   closing the outline, the regions it separates are coloured; click the one to thicken.
+- EMG casings (option): the casing STEP opens in another window; pick its contact face (view or click), the
+  generated sketch is editable. Casings are laid out in rings around the arm from the elbow crease, outside
+  the zones to avoid. The shell gets one plug per casing, stopping 0.4 mm from the core (silicone film to
+  cut); the exported liner is cut through.
 - Command line: see [Ligne de commande](#ligne-de-commande) above (`zones`, `epaissir` = thicken,
   `moule` = full mold). Any default value (`DEFAULTS` in `silicast/moule.py`) can be changed with
   `--param name=value`.
 
 A full mold takes about 8 to 15 minutes depending on the scan and the machine (the CAD part, the longest
-one, runs on a single CPU core).
+one, runs on a single CPU core); with EMG casings, allow about 35 minutes.
 
 ### License
 
