@@ -26,7 +26,7 @@ def commande_calcul():
     exe = Path(sys.executable)
     if exe.name.lower() == "pythonw.exe" and (exe.parent / "python.exe").exists():
         exe = exe.parent / "python.exe"      # pythonw n'a pas de sortie : le journal serait vide
-    return [str(exe), "-u", "-m", "morpheus"]
+    return [str(exe), "-u", "-m", "silicast"]
 
 
 def commande_appli():
@@ -34,7 +34,7 @@ def commande_appli():
     exe = Path(sys.executable)
     if sys.platform == "win32" and (exe.parent / "pythonw.exe").exists():
         exe = exe.parent / "pythonw.exe"     # pas de fenêtre de console
-    return [str(exe), "-m", "morpheus"]
+    return [str(exe), "-m", "silicast"]
 
 
 def dossier_travail():

@@ -1,11 +1,11 @@
 """Épaississement réel de maillage (Python + OpenCascade).
 
-  python -m morpheus                      interface (écran de démarrage, puis fenêtre)
-  python -m morpheus scan.step            interface, scan ouvert
-  python -m morpheus verifier             contrôle rapide de l'installation
-  python -m morpheus zones  PEAU.step  -o zones.json  [--base 3] [--epaisseur 6]
-  python -m morpheus epaissir PEAU.step -o sortie/moignon [--base 3] [--zones zones.json]
-  python -m morpheus voir sortie/moignon
+  python -m silicast                      interface (écran de démarrage, puis fenêtre)
+  python -m silicast scan.step            interface, scan ouvert
+  python -m silicast verifier             contrôle rapide de l'installation
+  python -m silicast zones  PEAU.step  -o zones.json  [--base 3] [--epaisseur 6]
+  python -m silicast epaissir PEAU.step -o sortie/moignon [--base 3] [--zones zones.json]
+  python -m silicast voir sortie/moignon
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def verifier():
     import numpy as np
     from . import __version__, accel
     t0 = time.time()
-    print(f"Morpheus {__version__} — Python {sys.version.split()[0]}, {sys.platform}")
+    print(f"Silicast {__version__} — Python {sys.version.split()[0]}, {sys.platform}")
     import pyvista as pv
     import vtk  # noqa: F401
     import pyvistaqt  # noqa: F401
@@ -53,7 +53,7 @@ def main(argv=None):
         return lancer(argv)
     if sys.stdout is not None and hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="morpheus", description="Épaississement réel de maillage (OpenCascade)")
+    ap = argparse.ArgumentParser(prog="silicast", description="Épaississement réel de maillage (OpenCascade)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     z = sub.add_parser("zones", help="tracer des zones d'épaisseur dans une fenêtre 3D")

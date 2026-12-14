@@ -1,9 +1,9 @@
 """Interface graphique (Qt + vue 3D pyvista).
 
-    python -m morpheus.app
+    python -m silicast.app
 
 Panneau de paramètres à gauche (mêmes groupes que l'outil web), vue 3D à droite.
-Le calcul du moule tourne dans un processus séparé (python -m morpheus moule
+Le calcul du moule tourne dans un processus séparé (python -m silicast moule
 --config ...) : la fenêtre reste fluide et le calcul peut être annulé.
 """
 from __future__ import annotations
@@ -199,7 +199,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
         from . import __version__
-        self.setWindowTitle(f"Morpheus — v{__version__}")
+        self.setWindowTitle(f"Silicast — v{__version__}")
         self.resize(1500, 950)
         self.path = None
         self.V0 = self.F = self.V = None
@@ -1133,8 +1133,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.proc.setWorkingDirectory(chemins.dossier_travail())
         env = QtCore.QProcessEnvironment.systemEnvironment()
         env.insert("PYTHONIOENCODING", "utf-8")
-        env.insert("MORPHEUS_GPU", "1" if self.use_gpu.isChecked() else "0")
-        env.insert("MORPHEUS_REMAILLAGE", "1" if self.uniform.isChecked() else "0")
+        env.insert("SILICAST_GPU", "1" if self.use_gpu.isChecked() else "0")
+        env.insert("SILICAST_REMAILLAGE", "1" if self.uniform.isChecked() else "0")
         self.proc.setProcessEnvironment(env)
         self.proc.setProcessChannelMode(QtCore.QProcess.MergedChannels)
         self.proc.readyReadStandardOutput.connect(self._read_proc)
@@ -1236,7 +1236,7 @@ def demarrer(app, fichiers=(), ecran=None):
         w.raise_()
         w.activateWindow()
     # fiche de liens : les autres applis compatibles peuvent nous envoyer des fichiers
-    liens.enregistrer("Morpheus", __version__, chemins.commande_appli(), [".step", ".stp", ".stl", ".json"],
+    liens.enregistrer("Silicast", __version__, chemins.commande_appli(), [".step", ".stp", ".stl", ".json"],
                       chemins.ROOT)
     fichiers = [f for f in fichiers if Path(f).exists()]
     projets = [f for f in fichiers if Path(f).suffix.lower() == ".json"]

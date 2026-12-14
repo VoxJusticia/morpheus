@@ -7,8 +7,8 @@ JSON dans un dossier partagé de l'utilisateur :
     macOS   : ~/Library/Application Support/LiensApplis/<id>.json
     Linux   : ~/.config/LiensApplis/<id>.json   ($XDG_CONFIG_HOME s'il est défini)
 
-    {"id": "morpheus", "nom": "Morpheus", "version": "1.3",
-     "commande": ["C:\\\\...\\\\pythonw.exe", "-m", "morpheus"],
+    {"id": "silicast", "nom": "Silicast", "version": "1.3",
+     "commande": ["C:\\\\...\\\\pythonw.exe", "-m", "silicast"],
      "dossier": "C:\\\\...",          (facultatif : dossier de travail pour lancer la commande)
      "ouvre": [".step", ".stp", ".stl"]}
 
@@ -25,7 +25,7 @@ import sys
 import time
 from pathlib import Path
 
-ID = "morpheus"
+ID = "silicast"
 
 
 def dossier():

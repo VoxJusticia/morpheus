@@ -3,8 +3,8 @@
 N'importe que PySide6 : il s'affiche en une fraction de seconde, puis suit le chargement réel des
 bibliothèques lourdes (calcul, vue 3D, OpenCascade, carte graphique) et la création de la fenêtre.
 
-    python -m morpheus            interface (avec cet écran)
-    python -m morpheus scan.step  interface, scan ouvert au démarrage
+    python -m silicast            interface (avec cet écran)
+    python -m silicast scan.step  interface, scan ouvert au démarrage
 """
 from __future__ import annotations
 
@@ -24,9 +24,9 @@ ETAPES = [
     ("Calcul numérique…", ["numpy", "scipy.spatial", "scipy.ndimage", "skimage.measure", "shapely"], 0.14),
     ("Moteur 3D (VTK)…", ["vtk"], 0.12),
     ("Vue 3D…", ["pyvista", "pyvistaqt"], 0.16),
-    ("OpenCascade (CAO)…", ["morpheus.occtools"], 0.14),
-    ("Calcul du moule…", ["morpheus.moule", "morpheus.pipeline", "morpheus.zones"], 0.08),
-    ("Interface…", ["morpheus.app"], 0.06),
+    ("OpenCascade (CAO)…", ["silicast.occtools"], 0.14),
+    ("Calcul du moule…", ["silicast.moule", "silicast.pipeline", "silicast.zones"], 0.08),
+    ("Interface…", ["silicast.app"], 0.06),
 ]
 
 
@@ -67,7 +67,7 @@ class Ecran(QWidget):
         f = QFont("Segoe UI", 28)
         f.setWeight(QFont.DemiBold)
         p.setFont(f)
-        p.drawText(QRectF(258, 66, 340, 56), Qt.AlignLeft | Qt.AlignVCenter, "Morpheus")
+        p.drawText(QRectF(258, 66, 340, 56), Qt.AlignLeft | Qt.AlignVCenter, "Silicast")
         p.setPen(QColor("#9fb3d4"))
         p.setFont(QFont("Segoe UI", 12))
         p.drawText(QRectF(260, 122, 340, 28), Qt.AlignLeft | Qt.AlignVCenter, "Liner silicone · moule en CAO")
@@ -99,11 +99,11 @@ def lancer(fichiers=()):
     if sys.platform == "win32":      # icône propre dans la barre des tâches (sinon celle de Python)
         try:
             import ctypes
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("morpheus.app")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("silicast.app")
         except Exception:      # noqa: BLE001
             pass
     app = QApplication.instance() or QApplication(sys.argv[:1])
-    app.setApplicationName("Morpheus")
+    app.setApplicationName("Silicast")
     ecran = Ecran(__version__)
     ecran.show()
     app.processEvents()
@@ -121,7 +121,7 @@ def lancer(fichiers=()):
         except OSError:
             journal = None
         ecran.close()
-        box = QMessageBox(QMessageBox.Critical, "Morpheus", "Morpheus n'a pas pu démarrer.")
+        box = QMessageBox(QMessageBox.Critical, "Silicast", "Silicast n'a pas pu démarrer.")
         box.setInformativeText(f"Détail enregistré dans : {journal}" if journal else "")
         box.setDetailedText(txt)
         box.exec()

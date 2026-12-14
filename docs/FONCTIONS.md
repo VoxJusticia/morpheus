@@ -2,7 +2,7 @@
 
 *English version: [see below](#english).*
 
-Ce document décrit chaque fonction de l'interface de Morpheus, ce qu'elle accepte et ce qu'elle refuse.
+Ce document décrit chaque fonction de l'interface de Silicast, ce qu'elle accepte et ce qu'elle refuse.
 Le détail de chaque valeur réglable (avec schéma coté) est dans [PARAMETRES.md](PARAMETRES.md).
 
 ## Sommaire
@@ -27,15 +27,15 @@ Le détail de chaque valeur réglable (avec schéma coté) est dans [PARAMETRES.
 | Moyen | Effet |
 |---|---|
 | `Lancer l'application.bat` (double-clic) | Ouvre l'interface. |
-| `.venv\Scripts\python -m morpheus` | Idem. |
-| `.venv\Scripts\python -m morpheus fichier` | Ouvre l'interface puis le fichier : un scan (`.step`, `.stp`, `.stl`) ou un projet (`.json`). |
-| Raccourci Bureau / menu Démarrer | Créé par `.venv\Scripts\python -m morpheus.raccourci` (Windows seulement). |
+| `.venv\Scripts\python -m silicast` | Idem. |
+| `.venv\Scripts\python -m silicast fichier` | Ouvre l'interface puis le fichier : un scan (`.step`, `.stp`, `.stl`) ou un projet (`.json`). |
+| Raccourci Bureau / menu Démarrer | Créé par `.venv\Scripts\python -m silicast.raccourci` (Windows seulement). |
 
 - Un **écran de démarrage** (logo, version, barre de chargement) suit le chargement des bibliothèques, puis
   la fenêtre s'ouvre agrandie. La version est affichée dans le titre.
 - Si le démarrage échoue, une fenêtre d'erreur s'affiche ; le détail est enregistré dans
   `.cache\erreur_demarrage.txt`.
-- `python -m morpheus verifier` : contrôle rapide de l'installation (bibliothèques, OpenCascade, décalage
+- `python -m silicast verifier` : contrôle rapide de l'installation (bibliothèques, OpenCascade, décalage
   réel sur une sphère, carte graphique).
 
 ## 2. Fichier
@@ -148,7 +148,7 @@ la paroi en biais là où la peau est inclinée et paraît plus large que l'épa
   STEP ou en STL, dans une autre application compatible (par exemple Atlas).
 - Aucune application compatible trouvée : un message demande de lancer une fois l'application de destination
   pour qu'elle s'enregistre.
-- Une autre application peut envoyer un scan ou un projet à Morpheus, qui l'ouvre au démarrage.
+- Une autre application peut envoyer un scan ou un projet à Silicast, qui l'ouvre au démarrage.
 - Fonctionnement : [LIENS_APPLIS.md](LIENS_APPLIS.md).
 
 ## 10. Ce qui est refusé
@@ -203,18 +203,18 @@ Le calcul continue, mais le signale dans le journal, le résumé et `rapport.jso
 
 ## English
 
-This document describes every function of the Morpheus interface, what it accepts and what it rejects.
+This document describes every function of the Silicast interface, what it accepts and what it rejects.
 Each adjustable value (with a dimensioned diagram) is detailed in [PARAMETRES.md](PARAMETRES.md).
 The interface and its messages are in French; French labels are quoted below.
 
 ### 1. Starting
 
-- `Lancer l'application.bat`, or `.venv\Scripts\python -m morpheus [file]`: opens the interface, then the
+- `Lancer l'application.bat`, or `.venv\Scripts\python -m silicast [file]`: opens the interface, then the
   scan (`.step`, `.stp`, `.stl`) or project (`.json`) given, if any.
 - A splash screen (logo, version, progress bar) follows the loading, then the window opens maximized. If
   startup fails, an error window appears and details go to `.cache\erreur_demarrage.txt`.
-- `python -m morpheus.raccourci` (Windows): desktop and Start menu shortcuts.
-- `python -m morpheus verifier`: quick installation check.
+- `python -m silicast.raccourci` (Windows): desktop and Start menu shortcuts.
+- `python -m silicast verifier`: quick installation check.
 
 ### 2. File
 
@@ -279,7 +279,7 @@ angle and looks wider than the real thickness.
 ### 9. Sending to another app
 
 **Envoyer les pièces vers…** opens the parts in another compatible app (e.g. Atlas); if none is registered, a
-message asks to start it once. Other apps can send a scan or project to Morpheus. See
+message asks to start it once. Other apps can send a scan or project to Silicast. See
 [LIENS_APPLIS.md](LIENS_APPLIS.md).
 
 ### 10. What is rejected

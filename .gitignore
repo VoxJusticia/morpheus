@@ -18,6 +18,6 @@ projet*.json
 tests/
 ETAT_TRAVAUX.md
 
-# icône générée par morpheus.raccourci
-morpheus/*.ico
+# icône générée par silicast.raccourci
+silicast/*.ico
 

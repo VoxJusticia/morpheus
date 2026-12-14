@@ -1,6 +1,6 @@
 """Aide des paramètres : schéma coté (SVG) + explication, pour l'interface et pour la documentation.
 
-    python -m morpheus.aide        régénère docs/PARAMETRES.md et docs/schemas/*.svg
+    python -m silicast.aide        régénère docs/PARAMETRES.md et docs/schemas/*.svg
 
 Les schémas sont des vues de principe (pas à l'échelle) : seule la cote du paramètre choisi est
 dessinée, en rouge. La même source sert à la fenêtre « ? » de l'interface et à la documentation.

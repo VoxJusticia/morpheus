@@ -2,7 +2,7 @@
 
 Le GPU est facultatif : sans CuPy, sans carte NVIDIA ou avec un pilote trop ancien, tout passe
 automatiquement par le CPU (mêmes calculs, mêmes résultats). Variable d'environnement :
-    MORPHEUS_GPU=0   force le CPU     (défaut : GPU si disponible)
+    SILICAST_GPU=0   force le CPU     (défaut : GPU si disponible)
 
 Installation du GPU (facultative, carte NVIDIA) :
     .venv\\Scripts\\python -m pip install "cupy-cuda13x[ctk]"
@@ -22,7 +22,7 @@ def gpu():
     if "cp" in _STATE:
         return _STATE["cp"]
     cp = None
-    if os.environ.get("MORPHEUS_GPU", "1").strip() not in ("0", "non", "false", "False"):
+    if os.environ.get("SILICAST_GPU", "1").strip() not in ("0", "non", "false", "False"):
         try:
             import cupy
             if cupy.cuda.runtime.getDeviceCount() > 0:
@@ -36,7 +36,7 @@ def gpu():
                     cp = cupy
         except Exception as e:      # noqa: BLE001  (pas de CuPy, pas de pilote, carte non prise en charge…)
             _STATE["raison"] = (f"{type(e).__name__}: {e}".splitlines() or ["?"])[0][:200]
-            if os.environ.get("MORPHEUS_DEBUG"):
+            if os.environ.get("SILICAST_DEBUG"):
                 import traceback
                 _STATE["raison"] += "\n" + traceback.format_exc()
             cp = None
