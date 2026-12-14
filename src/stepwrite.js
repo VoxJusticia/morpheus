@@ -144,6 +144,6 @@ export function meshToStep(P, I, name = 'Corps', opts = {}) {
   const rep = E(`ADVANCED_BREP_SHAPE_REPRESENTATION('${name}',(#${ax0},#${brep}),#${gctx})`);
   E(`SHAPE_DEFINITION_REPRESENTATION(#${pds},#${rep})`);
   E(`PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#${prod}))`);
-  const head = `ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('${name}'),'2;1');\nFILE_NAME('${name}.step','${new Date().toISOString().slice(0, 19)}',(''),(''),'Moule de manchon','Moule de manchon','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\nENDSEC;\nDATA;\n`;
+  const head = `ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('${name}'),'2;1');\nFILE_NAME('${name}.step','${new Date().toISOString().slice(0, 19)}',(''),(''),'Silicast','Silicast','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\nENDSEC;\nDATA;\n`;
   return { text: head + L.join('\n') + '\nENDSEC;\nEND-ISO-10303-21;\n', faces: faces.length, groups: groups.length };
 }

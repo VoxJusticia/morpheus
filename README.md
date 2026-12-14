@@ -1,4 +1,4 @@
-# Moule de manchon : version web (v0)
+# Silicast : version web (v0)
 
 Version de départ de l'outil, qui tourne entièrement dans le navigateur (rien n'est envoyé sur un serveur :
 le scan reste sur votre ordinateur). Utilisable ici : https://voxjusticia.github.io/moule-manchon-occ/
